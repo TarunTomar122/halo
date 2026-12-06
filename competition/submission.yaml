@@ -23,23 +23,23 @@ schema: 1
 #   optimization    opt-<model>   make Halo train that model faster or with less memory
 #   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
 # The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: ""
+track: "ft-inkling"
 
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: []
+partner_tracks: ["modal", "nebius"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "inkling-selfspec: a 1-loop LoRA self-draft plus prompt-lookup copies, verified by stock 3-loop Inkling-2-Mini, answers 1.9x faster at the same accuracy"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "Inkling-2-Mini runs its 12 looped layers three times per token. We post-train p1, a LoRA (r64 on the 120 text-layer attention modules) that makes Mini at ONE loop imitate stock 3-loop Mini: pass distillation in Halo (scripts/training/distillation/inkling2_pass_distill.py, halo/trainers/distillation/pass_distillation.py, one resident model, adapter-off teacher at 3 loops, forward KL + label CE) on 1,237 grader-verified 3-loop traces, then a 1-epoch anneal on their 635 shortest. The router (scripts/benchmarks/inkling2_specdec.py, arm specp1:12:3.0:look2x15) proposes up to 15 tokens copied from earlier text when the last 2-4 tokens recur, otherwise up to 12 p1 draft tokens (early stop at a top-1/top-2 logit margin below 3.0), and stock 3-loop Mini verifies each proposal in one forward, keeping only the tokens it would pick greedily. The released model is never modified, and no extra model is served."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
 # and the submitted commit is your submission.
-base_commit: ""
+base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 
 # ------------------------------------------------------------------------------------------------------------
 # 2. How we run it                                                                              (every track)
@@ -54,10 +54,10 @@ base_commit: ""
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
+  command: "bash research/elastic_loop/router_v2/reproduce.sh"       # ONE command that reproduces your result
   config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: null     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
@@ -68,18 +68,26 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  metric: "mean wall-clock seconds per answer, stock 3-loop Inkling-2-Mini (baseline) vs the router with p1 (value), paired on 75 fresh items"        # what you measured, for example "tokens per second per GPU" or "task success"
+  unit: "s"
+  baseline: 126.03    # headline number WITHOUT your change (base commit, or the base model)
+  value: 65.31       # the same WITH it
+  repeats: 1     # how many times you measured each side. At least 3.
+  seed: 42
+  conditions: "One H200 per run (HF Jobs for 42 items, Modal for 33), Halo image hopper-1.3.0, Mini fcd43a42, eager transformers harness, batch 1, greedy, effort high, max_new_tokens 3072. Stock and router answer each item in the same process and GPU under the same timer, alternating which goes first; each item is answered once per arm (repeats 1: 75 paired items, not 3 runs). Time saved 48.2% [95% CI 43.5, 52.4] (paired family-stratified bootstrap, 10,000 resamples). Accuracy 84.0% stock vs 85.3% router, difference +1.3 pts [-2.7, +5.3]. Seed 42 is p1's training seed; decoding is greedy. Records: research/elastic_loop/router_v2/calB_ext/pooled75/analysis.json."    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "fresh batch 1 (42 items, HF Jobs H200), router, s per answer", baseline: 135.26, value: 68.34}
+    - {label: "fresh batch 2 (33 items, Modal H200), router, s per answer", baseline: 114.28, value: 61.45}
+    - {label: "fresh 75 pooled, accuracy %", baseline: 84.0, value: 85.33}
+    - {label: "everyday chat (30 oasst2 prompts, Nebius spot H200), router, s per answer", baseline: 172.03, value: 111.78}
+    - {label: "fresh 75 pooled, draft-only arm specp1:12:3 (no copies), s per answer", baseline: 126.03, value: 80.89}
+    - {label: "fresh batch 1, router with max_new_tokens 4608, s per answer", baseline: 135.26, value: 76.07}
+    - {label: "fresh batch 1, router with max_new_tokens 4608, accuracy %", baseline: 80.95, value: 80.95}
+    - {label: "chat, draft-only arm specp1:12:3, s per answer", baseline: 172.03, value: 134.44}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -102,16 +110,16 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "https://huggingface.co/tarat122/inkling-selfspec-p1-draft"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
+  recipe: "research/elastic_loop/configs/s4_pass1_r64_v2_anneal.yaml"            # path of the Halo config you trained with
+  command: "python scripts/training/distillation/inkling2_pass_distill.py research/elastic_loop/configs/s4_pass1_r64_v2.yaml --output_dir=<P1R64_V2>, then python scripts/training/distillation/inkling2_pass_distill.py research/elastic_loop/configs/s4_pass1_r64_v2_anneal.yaml --output_dir=<ANNEAL> --init_adapter_from=<P1R64_V2 epoch-2 adapter> (research/elastic_loop/jobs/halo-el-s4-train.sbatch)"           # the training command you ran. Its seed goes in result.seed.
   dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
+  dataset_code: "scripts/benchmarks/inkling2_elastic_eval.py"      # path of the code that generated it
+  generated_with: ["self-hosted Halo harness on H200: thinkingmachines/Inkling-2-Mini@fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"]    # models that generated the data, each as "<service>: <model>"
+  eval_command: "bash research/elastic_loop/router_v2/reproduce.sh"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_data: "https://huggingface.co/datasets/tarat122/inkling-selfspec-evals"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  post: "https://x.com/tarat_211/status/2129479026464932079"              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
 # ------------------------------------------------------------------------------------------------------------
@@ -120,8 +128,8 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: ""          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  used: "Modal (H200): fresh batch 2, 33 items, stock vs router (research/elastic_loop/router_v2/calB_ext, about 3.2 GPU-h), and the re-check of the flagged divergent decisions (statecheck_modal, about 32 GPU-min). Nebius AI Cloud (spot H200 VM): the v4 draft retrain and its offline gate, a pre-registered NO-GO (v4_gate), and the 30-prompt chat check (chat_check), about $7 in all. Also used, not a partner track: Hugging Face Jobs (H200) for the offline gate, the first live pilot and fresh batch 1 (42 items), about $43."          # which partner platforms you used, and for what
+  url: "https://huggingface.co/spaces/tarat122/inkling-selfspec"           # where to look at what you built, for example a demo
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -150,16 +158,16 @@ final_review: false
 #      for example trajectories.tar.gz.
 trajectories: []
 builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://huggingface.co/spaces/tarat122/inkling-selfspec"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+artifacts: ["research/elastic_loop/router_v2/calB_v3", "research/elastic_loop/router_v2/calB_ext", "research/elastic_loop/router_v2/chat_check", "research/elastic_loop/router_v2/statecheck_modal", "research/elastic_loop/router_v2/gate_result", "research/elastic_loop/router_v2/v4_gate", "research/elastic_loop/router_v2/pilot_n40"]       # paths with logs, traces or profiles
+agents: [{name: "Claude Code", model: "Claude Opus 5.5"}, {name: "Codex", model: "GPT-6.2 Astra"}]          # coding agents used: - {name: "Claude Code", model: "..."}
+notes: "Post-training: p1 is the trained model; the eval scores it inside the router against the base model (stock serial Mini) in the same run, so the one command reports both. reproduce.sh is a short smoke run (6 fresh items, the shortest stock answers per family; Mini download about 20 GB); the headline is the 75-item paired run in the artifacts, analysed by research/elastic_loop/router_v2/analyze_v3.py. The command needs this branch's harness, so it does not exist at base_commit. Every run was pre-registered (research/elastic_loop/router_v2/PREREG_*.md). Codex (GPT-6.2 Astra) reviewed each code and result step. Pipeline: research/elastic_loop/README.md."           # free form: anything else the judges should know
+limitations: "The sealed 300-item test run (PREREG_router_test300.md) is pre-registered and has not run: no result from it. Speed was measured in an eager Hugging Face transformers harness at batch 1, not in an optimised server or at larger batch. The router keeps stock's greedy choices up to bf16 numerics, not bit-identical text (17 of 75 fresh answers identical; the other first divergences are near or exact ties, and the 4 flagged ones were re-checked as numeric). On chat, 7 of 30 answers were slower than stock (at worst 1.25x its time). A 4,608-token cap did not raise accuracy, and a further distillation epoch (v4) did not pass its gate. Only greedy decoding was tested."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {model: "thinkingmachines/Inkling-2-Mini", model_revision: "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9", router_arm: "specp1:12:3.0:look2x15"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}

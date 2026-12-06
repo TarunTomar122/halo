@@ -32,6 +32,7 @@ _SCRIPT_RULES = (
     ("examples/preference", "kto-", "preference/kto.py"),
     ("examples/distillation", "self-distill-", "distillation/self_distill.py"),
     ("examples/distillation", "distill-", "distillation/teacher_distill.py"),
+    ("examples/distillation/inkling2", "mini-pass", "distillation/inkling2_pass_distill.py"),
     ("examples/grpo/offline", "", "grpo/offline.py"),
     ("examples/grpo/online", "", "grpo/online.py"),
     ("examples/grpo/environmental", "", "grpo/environmental.py"),

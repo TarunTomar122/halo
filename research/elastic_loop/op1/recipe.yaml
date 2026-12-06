@@ -1,0 +1,88 @@
+# OP1 (PLAN-op1-onpolicy-study.md v2): the ONE place for the study's fixed values. Every OP1 script and job reads this
+# file (op1/recipe.py); the trainer config configs/op1_pass1_r64_onpolicy.yaml must equal the anneal recipe
+# (configs/s4_pass1_r64_v2_anneal.yaml) with exactly `training.overrides` applied (op1_checks.py train-config, and a
+# CPU test). A recipe change is an edit here (plus, for a training value, the regenerated config).
+plan: research/elastic_loop/PLAN-op1-onpolicy-study.md
+plan_version: v2.1
+seed: 42
+
+sets:  # section 2.2: frozen in manifest.json before any rollout
+  R: {gsm8k: 384, proc_easy: 384}
+  E: {gsm8k: 60, proc_easy: 60}
+  fill_order: [E, R]  # E is drawn first, then R, each family from its own deterministic stream
+  gsm8k_selection_key: "op1-v2|seed=42|gsm8k"  # sha256(key|id) order over the canonical pool (ascending GSM8K index)
+  proc_R_split: train_op1_easy  # a train* split: composition set A (competition.elastic_loop.generate_proc)
+  proc_E_stage: OP1  # fresh.generators.proc_stream stage: split "freshOP1-easy", composition set B
+  proc_band: easy
+  proc_draw_factor: 4  # candidates drawn per needed program (a shortfall fails closed)
+  executor: {mode: strict, timeout_s: 2.0}
+  files: {R: op1_R_768.jsonl, E: op1_E_120.jsonl, manifest: manifest.json}
+
+sources:  # section 2.2: every screen source is verified against these pins before it is read (fail closed)
+  build_id: b45c170aa2e0a881  # the mixed build (data/elastic_loop/mixed/manifest_mixed.json names it)
+  # the registered tier subsets (committed; its per-subset sha256s and the build's split sha256s are the pins)
+  subset_inventory: research/elastic_loop/cloud/tier_subsets_v2_b45c170aa2e0a881.json
+  subset_inventory_sha256: c2b19e90372b81f5c5c9258c2152c66cd27591294f9b043312c6fe00f263edbd
+  training_sha256:
+    s4p_all: 30949b5e998052fd2154085309f143f0f9da0a31c350172b03263594472d753a  # stage4_run_log.md, freeze 3770292
+    s4p_p1: 38b88332cca09403af6dc93b50d665f37ded193286e4b8ab31d49a24b1282483  # the same freeze: the p1 subset
+    anneal_concise512: f2a987bac324cfc1bdd353cbf35aaceab3a95a369a4ee524450764dfdaea0a98  # A1_decision_r2 p1r64_v2
+    s4p_all_g20: 32ce50a3ce5d0a7f7d33516708e6f2c23bd2d1329e01888d51f0b358bcbfc0c2  # A1_decision_r2 p2r32_v2
+  hand_probe: {items: 20, arms: 3}  # the disclosed probe: 20 distinct items, each evaluated by 3 arms (60 records)
+
+mini:  # the registered Mini snapshot (cloud/el_plan.py INKLING_REV): every job's SNAP, every eval arm's recorded
+  # tokenizer and base (op1_checks.fingerprint_problems), the CPU steps' --mini_tokenizer
+  repo: thinkingmachines/Inkling-2-Mini
+  revision: fcd43a4241eb71e9f56f5f4d4bb125438cc613d9
+
+rollout:  # section 2.3: one raw attempt per R item
+  arm: p1anneal:1
+  model_name: p1anneal
+  effort: high
+  max_new_tokens: 1024
+  batch_size: 8
+  batch_check: 16  # items in the startup batch-vs-serial parity check
+  batch_check_tokens: 128
+  batch_mismatch_tol: 0.0  # ZERO mismatched items, else the harness falls back to serial
+  max_length: 2048
+
+eligibility:  # section 2.3 with the v2.1 clarification: structural only, never correctness
+  require_round_trip: true
+  # v2.1: capped = generated length >= rollout.max_new_tokens, whatever the harness's `truncated` flag says (a
+  # natural close on the last token counts); the raw flag is recorded separately
+  exclude_capped: true
+  # v2.1 structural exclusions, declared before any rollout, counted by family x correctness, never repaired
+  require_natural_transition: true  # no thinking -> answer transition
+  require_nonempty_spans: true  # an empty thinking or answer span
+  max_rendered_tokens: 2048  # more rendered tokens than the trainer's max_length
+
+training:  # section 2.4: the anneal recipe with only these changes (dataset and output_dir are the job's)
+  parent_config: research/elastic_loop/configs/s4_pass1_r64_v2_anneal.yaml
+  config: research/elastic_loop/configs/op1_pass1_r64_onpolicy.yaml
+  overrides:
+    distill_alpha: 1.0
+    apply_hard_labels: false
+    learning_rate: 3.0e-05
+    num_train_epochs: 1.0
+  parent_checkpoint_name: checkpoint-77
+  # the anneal p1's adapter_model.safetensors (the plan's "adapter 2539d15f..."); EXPECTED_A1_SHA256 must equal it
+  parent_adapter_sha256: 2539d15f77e6a4b2424d2cdb32bfb6d77a3a005e06cb614f7429fb61a68637cd
+  # its registered adapter_config.json (A1_decision_r2.json slots.p1r64_v2.adapter_config_sha256)
+  parent_adapter_config_sha256: d49d1c1c933806a9fed62833d006b195d4c183e54317a105417c53bab090915f
+  parent_checkpoint: checkpoints/elastic-s4-pass1-r64-v2-anneal/checkpoint-77  # under $H
+
+eval:  # section 2.5: three single-arm invocations, sequential, one allocation
+  arms: [p1anneal:1, p1op1:1, mini:3]
+  effort: high
+  max_new_tokens: 3072
+  experts: grouped_mm
+  batch_size: 1
+  primary: {treatment: p1op1:1, control: p1anneal:1, reference: mini:3}
+
+jobs:  # A1 has resource priority (plan section 0): every OP1 job is bounded and stoppable
+  name_prefix: op1-  # op1_stop.sh cancels every pending / running job of ours whose name starts with this
+  max_minutes: {op1-rollouts: 210, op1-train: 180, op1-eval: 270}  # each job refuses a longer time limit
+  stop_flag: op1/STOP  # under $H: while it exists, no OP1 job starts (op1_stop.sh creates it)
+  root: op1  # $H/op1: every OP1 output; the trained adapter goes to $H/checkpoints/op1-*
+  checkpoint_prefix: op1-
+  hf_home: /disk/scratch/$USER/hf_el  # the staged node-local cache (stage_local_models.sbatch): every job's HF_HOME

@@ -1,0 +1,78 @@
+# CONDITIONAL: Stage 4+ p1r64_v2_anneal, run ONLY if p1r64_v2 missed its bar on cal (PLAN-cluster-only.md section 6:
+# Tier 1.5 < 26/30 GSM8K or < 18/20 proc_easy): a 1-epoch concise anneal, lr 3e-5, on the traces of <= 512 tokens,
+# WARM-STARTED from the selected p1r64_v2 adapter, then a new selection pin, bank and a complete paired cal.
+# The warm start is the trainer's init_adapter_from (scripts/training/distillation/inkling2_pass_distill.py): the
+# selected checkpoint's adapter_model.safetensors loaded into the freshly wrapped r64 LoRA (refusing any rank, alpha,
+# target, key or shape mismatch) with a FRESH optimizer and schedule, never --resume_from_checkpoint of the parent.
+# halo-el-s4-train.sbatch (ADAPTER=p1r64_v2_anneal, FALLBACK_FIRED=p1-bar, cluster only) authenticates the parent
+# selection against EXPECTED_PARENT_SELECTION_SHA256 first and passes a private read-only copy of its adapter.
+# Recipe: research/elastic_loop/configs/s4_pass1_r64_v2.yaml except the data path, output_dir, learning_rate 3e-5,
+# num_train_epochs 1 and save_total_limit 1.
+# Data: verified_traces_s4p_p1_concise512.jsonl, derived from the FROZEN p1 subset (freeze_ok.json verified first):
+# its rows, in order, of <= 512 rendered tokens under the p1 rule's counter (Mini's chat template at INKLING_REV);
+# written read-only with its record <file>.select.json. Select (CPU, from the anneal's TREE, needs the Mini tokenizer
+# locally; --tree is the tree that made the freeze, EXPECTED_FREEZE_TREE_COMMIT):
+#   $PY research/elastic_loop/jobs/s4_checks.py derive concise --freeze_ok $D/traces/freeze_ok.json \
+#     --corpus $D/traces/verified_traces_s4p_p1.jsonl --out $D/traces/verified_traces_s4p_p1_concise512.jsonl \
+#     --list research/elastic_loop/training_exclusions.json --list_sha 877940717d9bab6d07c4a682122bb72ee1bc5e617ffa7ec473ea854bd2682a6b \
+#     --build_id b45c170aa2e0a881 --tree $EXPECTED_FREEZE_TREE_COMMIT --raw 541 --kept 536 \
+#     --expected_sha $EXPECTED_FREEZE_OK_SHA256 --stats $D/traces/verified_traces_s4p_all.jsonl.stats.json \
+#     --mini "$($PY research/elastic_loop/jobs/s4_checks.py mini)"
+
+# --- Model ---
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"  # the release's tokenizer names no pad (nor eos) token
+eos_token: "<|end_message|>"  # thinking and answer messages are each a supervised span (see elastic_pass2_r16.yaml)
+moe_balancing: none  # the experts are frozen, so there is no routing to balance
+
+# --- Elastic-Loop pass distillation ---
+teacher_loop_passes: 3
+student_loop_passes: 1
+adapter_scope: text_tower
+distill_chunk_rows: 256
+use_chunked_distillation_loss: true
+distill_loss: kl_divergence
+distill_temperature: 1.0
+distill_alpha: 0.5
+verify_labels: true
+require_reasoning_labels: true
+verify_teacher_parity: true
+
+# --- LoRA r64 / alpha 128 on 120 attention modules (Stage 3: r32 / alpha 64) ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(?:q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+# --- Dataset ---
+dataset:
+- ../data/elastic_loop/traces/verified_traces_s4p_p1_concise512.jsonl
+conversation_field: messages
+reasoning_effort_field: reasoning_effort
+assistant_message_template: "<|message_model|>"  # the release's chat template opens each assistant message with it
+test_size: 0.03
+dataset_num_proc: 8
+
+# --- Sequence (one unpadded row per micro-batch; an over-length row is dropped, never truncated) ---
+max_length: 2048
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+# --- Optimizer & LR ---
+learning_rate: 3.0e-05  # the plan's anneal LR
+lr_scheduler_type: cosine
+warmup_steps: 0.05
+num_train_epochs: 1.0
+seed: 42
+
+# --- Checkpointing & eval (every save at the checkpoint's own 3 passes) ---
+output_dir: ../checkpoints/elastic-s4-pass1-r64-v2-anneal
+save_strategy: epoch
+save_total_limit: 1  # the one epoch
+eval_strategy: epoch
+logging_steps: 1

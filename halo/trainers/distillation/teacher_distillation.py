@@ -104,6 +104,8 @@ class DistributedTeacherDistillationTrainer(
     _tag_names = ["trl", "distillation", "knowledge-distillation"]
     LOSS_IS_OWN_MEAN = True
     _chunked_loss_modules: _ChunkedLossModules | None = None
+    # Supervised positions per chunk of the projected loss; None sizes chunks by the vocabulary (logit_chunk_rows).
+    _distill_chunk_rows: int | None = None
     # Quantization-aware distillation: the student loads through the SFT loader, which applies lowp; the teacher loads
     # frozen through a path that never does, and the constructor refuses one that holds a converted module.
     SUPPORTS_LOWP_PRECISION = True
@@ -390,4 +392,5 @@ class DistributedTeacherDistillationTrainer(
             self.args.distill_temperature,
             vocab=student_head.width,
             trains_cross_entropy=self.args.distill_alpha != 1.0,
+            chunk_rows=self._distill_chunk_rows,
         )

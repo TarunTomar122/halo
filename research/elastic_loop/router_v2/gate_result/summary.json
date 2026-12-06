@@ -1,0 +1,186 @@
+{
+ "args": {
+  "records": [
+   "/job/hfeval/inputs/data/cal_a1_mini3.jsonl"
+  ],
+  "arm": "mini:3",
+  "out": "/job/hfeval/out/specgate",
+  "p1": "/job/hfeval/inputs/adapter/p1r64_v2",
+  "p2": "/job/hfeval/inputs/adapter/p2r32_v2",
+  "experts": "grouped_mm",
+  "max_items": 180,
+  "expect": 180,
+  "time_budget_min": 70.0,
+  "reps": 9,
+  "warmup": 3,
+  "skip_timing": false,
+  "timing_only": false
+ },
+ "env": {
+  "python": "3.12.3",
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "gpu": "NVIDIA H200",
+  "inkling_rev": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+  "transformers": "5.24.1",
+  "experts": "grouped_mm",
+  "load_s": 9.5,
+  "mini_path": "/job/hfeval/hf/hub/models--thinkingmachines--Inkling-2-Mini/snapshots/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+  "bank_total_gib": 2.808
+ },
+ "adapters": {
+  "p1": {
+   "adapter_model.safetensors": "2539d15f77e6a4b2424d2cdb32bfb6d77a3a005e06cb614f7429fb61a68637cd",
+   "adapter_config.json": "d49d1c1c933806a9fed62833d006b195d4c183e54317a105417c53bab090915f"
+  },
+  "p2": {
+   "adapter_model.safetensors": "7de52b568501d139351fc2c2611029186bac4f0a1ff4e7ff4a81f9903f3a99ff",
+   "adapter_config.json": "c9e1983ed90382dfdb2d7da10f09be51be47231858f9779378450fa9c01778f8"
+  }
+ },
+ "configs": {
+  "stock3": 3,
+  "p2": 2,
+  "p1": 1
+ },
+ "records_ids": 180,
+ "items": 180,
+ "teacher_forcing": {
+  "items": 180,
+  "positions": 132402,
+  "configs": {
+   "stock3": {
+    "agree": 0.9893279557710608,
+    "agree_item_mean": 0.9893069892018166,
+    "nonfinite_rows": 0,
+    "by_family": {
+     "bfcl": {
+      "items": 10,
+      "positions": 1334,
+      "agree": 0.9820089955022488
+     },
+     "crux": {
+      "items": 32,
+      "positions": 13223,
+      "agree": 0.9916055358088179
+     },
+     "gsm8k": {
+      "items": 30,
+      "positions": 12092,
+      "agree": 0.9927224611313265
+     },
+     "ifeval": {
+      "items": 18,
+      "positions": 29737,
+      "agree": 0.9888018293708175
+     },
+     "math": {
+      "items": 32,
+      "positions": 28572,
+      "agree": 0.9920901581968361
+     },
+     "mmlu_pro": {
+      "items": 18,
+      "positions": 18704,
+      "agree": 0.983051753635586
+     },
+     "proc": {
+      "items": 40,
+      "positions": 28740,
+      "agree": 0.9890744606819764
+     }
+    }
+   },
+   "p2": {
+    "agree": 0.9460280056192505,
+    "agree_item_mean": 0.951233439316242,
+    "nonfinite_rows": 0,
+    "by_family": {
+     "bfcl": {
+      "items": 10,
+      "positions": 1334,
+      "agree": 0.9572713643178411
+     },
+     "crux": {
+      "items": 32,
+      "positions": 13223,
+      "agree": 0.9522801179762534
+     },
+     "gsm8k": {
+      "items": 30,
+      "positions": 12092,
+      "agree": 0.9570790605358915
+     },
+     "ifeval": {
+      "items": 18,
+      "positions": 29737,
+      "agree": 0.9409153579715506
+     },
+     "math": {
+      "items": 32,
+      "positions": 28572,
+      "agree": 0.9461360772784544
+     },
+     "mmlu_pro": {
+      "items": 18,
+      "positions": 18704,
+      "agree": 0.9176112061591104
+     },
+     "proc": {
+      "items": 40,
+      "positions": 28740,
+      "agree": 0.9616562282533055
+     }
+    }
+   },
+   "p1": {
+    "agree": 0.8930831860545914,
+    "agree_item_mean": 0.9061245762149905,
+    "nonfinite_rows": 0,
+    "by_family": {
+     "bfcl": {
+      "items": 10,
+      "positions": 1334,
+      "agree": 0.9107946026986506
+     },
+     "crux": {
+      "items": 32,
+      "positions": 13223,
+      "agree": 0.9048627391666036
+     },
+     "gsm8k": {
+      "items": 30,
+      "positions": 12092,
+      "agree": 0.916142904399603
+     },
+     "ifeval": {
+      "items": 18,
+      "positions": 29737,
+      "agree": 0.8818979722231564
+     },
+     "math": {
+      "items": 32,
+      "positions": 28572,
+      "agree": 0.881912361752765
+     },
+     "mmlu_pro": {
+      "items": 18,
+      "positions": 18704,
+      "agree": 0.8394461077844312
+     },
+     "proc": {
+      "items": 40,
+      "positions": 28740,
+      "agree": 0.9347251217814893
+     }
+    }
+   }
+  },
+  "npz_sha256": "fe650c73d55883791461a82213f9de210915c40021b5d9c0472cf81d858c97a8",
+  "seconds": 99.5,
+  "complete": true,
+  "ids_requested": 180
+ },
+ "timing_written": true,
+ "wall_s": 287.6
+}

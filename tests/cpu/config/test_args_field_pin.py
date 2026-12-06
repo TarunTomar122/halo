@@ -226,6 +226,27 @@ _EXPECTED = {
         "teacher_model_revision": "None",
         "train_on_completions_only": "True",
     },
+    "PassDistillScriptArguments": {
+        "freeze_vision_tower": "False",
+        "max_pixels": "None",
+        "min_pixels": "None",
+        "assistant_message_template": "None",
+        "conversation_field": "'messages'",
+        "images_field": "None",
+        "interleaved_thinking": "False",
+        "model_supports_system_role": "True",
+        "system_prompt": "None",
+        "teacher_loop_passes": "3",
+        "student_loop_passes": "1",
+        "distill_chunk_rows": "256",
+        "adapter_scope": "'post_loop_only'",
+        "verify_labels": "True",
+        "require_reasoning_labels": "False",
+        "label_check_rows": "8",
+        "check_labels_only": "False",
+        "verify_teacher_parity": "True",
+        "train_on_completions_only": "True",
+    },
 }
 
 

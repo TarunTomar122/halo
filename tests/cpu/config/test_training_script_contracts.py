@@ -562,6 +562,7 @@ def test_the_vision_arguments_contract_is_not_vacuous():
         "reward_model.py",
         "self_distill.py",
         "teacher_distill.py",
+        "inkling2_pass_distill.py",
     } == set(parsing)
 
 

@@ -1,0 +1,68 @@
+# Router v4 draft retrain (research/elastic_loop/router_v2/BRIEF-v4-draft-retrain.md, Astra GO option A): p1acc =
+# the anneal p1 (checkpoint-77) retrained with OP1's recipe (configs/op1_pass1_r64_onpolicy.yaml) on the v4 rows (the
+# eligible OP1 R rollouts plus an equal, stratified draw of p1 verified traces: research/elastic_loop/v4/build_rows.py).
+# This file equals the OP1 config apart from `dataset` and `output_dir` (research/elastic_loop/v4/v4_checks.py
+# train-config, which also runs OP1's own check: the anneal recipe + op1/recipe.yaml overrides, distill_alpha 1.0,
+# forward KL at T = 1, apply_hard_labels false, LR 3e-5 cosine 5 % warmup, 1 epoch, accum 8, max_length 2048,
+# seed 42, test_size 0.03, r64 / alpha 128 on the 120 attention modules). The warm start (init_adapter_from: a verified
+# read-only copy of checkpoint-77, fresh optimizer) and the job-private dataset / output paths are passed by
+# research/elastic_loop/v4/job_train.sh. The FINAL checkpoint is the adapter. NOT OP1: own rows, own output dir.
+
+# --- Model ---
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"  # the release's tokenizer names no pad (nor eos) token
+eos_token: "<|end_message|>"  # thinking and answer messages are each a supervised span (see elastic_pass2_r16.yaml)
+moe_balancing: none  # the experts are frozen, so there is no routing to balance
+
+# --- Elastic-Loop pass distillation ---
+teacher_loop_passes: 3
+student_loop_passes: 1
+adapter_scope: text_tower
+distill_chunk_rows: 256
+use_chunked_distillation_loss: true
+distill_loss: kl_divergence
+distill_temperature: 1.0
+distill_alpha: 1.0  # KL only (op1 recipe.yaml)
+apply_hard_labels: false
+verify_labels: true
+require_reasoning_labels: true
+verify_teacher_parity: true
+
+# --- LoRA r64 / alpha 128 on 120 attention modules (Stage 3: r32 / alpha 64) ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(?:q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+# --- Dataset ---
+dataset:
+- /inputs/v4_rows/v4_train_rows.jsonl  # replaced by the job's private read-only copy
+conversation_field: messages
+reasoning_effort_field: reasoning_effort
+assistant_message_template: "<|message_model|>"  # the release's chat template opens each assistant message with it
+test_size: 0.03
+dataset_num_proc: 8
+
+# --- Sequence (one unpadded row per micro-batch; an over-length row is dropped, never truncated) ---
+max_length: 2048
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+# --- Optimizer & LR ---
+learning_rate: 3.0e-05  # the anneal's LR (op1 recipe.yaml)
+lr_scheduler_type: cosine
+warmup_steps: 0.05
+num_train_epochs: 1.0
+seed: 42
+
+# --- Checkpointing & eval (every save at the checkpoint's own 3 passes) ---
+output_dir: /outputs/train/v4-pass1-r64-acc
+save_strategy: epoch
+save_total_limit: 1  # the one epoch
+eval_strategy: epoch
+logging_steps: 1

@@ -1,0 +1,69 @@
+# Stage 4+ p2r32_v2 (NEON-adaptive-router-plan.md Section 3.1 item 3): research/elastic_loop/configs/s3_pass2_r32.yaml
+# (the Stage-3 p2r32 recipe: 2-pass student, LoRA r32/alpha64 on 264 text-tower modules = 29,884,416 parameters,
+# teacher stock Mini at 3 passes, chunked forward KL T=1 mixed 50/50 with gold CE, max_length 2048, accum 8, LR 1e-4
+# cosine with 5 % warmup, 3 epochs, seed 42, save + eval every epoch) with ONLY the data path and output_dir changed.
+# Data: the frozen Stage-4+ corpus verified_traces_s4p_all.jsonl (all ~1,436 rows: 536 retained Stage-3 rows after the
+# reviewed training exclusions, the verified general rows, the verified expansion rows), written by
+# `inkling2_elastic_eval.py --mode merge_traces` and passed by `prepare_general_traces_data.py --check_merged`
+# (research/elastic_loop/jobs/halo-el-s4-freeze.sbatch). Train with research/elastic_loop/jobs/halo-el-s4-train.sbatch
+# (ADAPTER=p2r32_v2), which checks the corpus sha256 against the merge's stats and the post-merge report first.
+
+# --- Model ---
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"  # the release's tokenizer names no pad (nor eos) token
+# <|end_message|> as a terminator: Halo's padded span policy drops a <|message_model|> span with no terminator before
+# the next marker, which would mask the whole thinking message of a reasoning turn (Play A v2 finding).
+eos_token: "<|end_message|>"
+moe_balancing: none  # the experts are frozen, so there is no routing to balance
+
+# --- Elastic-Loop pass distillation ---
+teacher_loop_passes: 3
+student_loop_passes: 2
+adapter_scope: text_tower
+distill_chunk_rows: 256
+use_chunked_distillation_loss: true
+distill_loss: kl_divergence
+distill_temperature: 1.0
+distill_alpha: 0.5
+verify_labels: true
+require_reasoning_labels: true
+verify_teacher_parity: true
+
+# --- LoRA r32 / alpha 64 on 264 modules (capacity challenger: 2x the lead's rank) ---
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.(?:self_attn\.(?:q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear|(?:q|k|v|mlp)_message_gate\.(?:down_proj|forget_gate_proj|message_gate_proj))'
+
+# --- Dataset ---
+dataset:
+- ../data/elastic_loop/traces/verified_traces_s4p_all.jsonl
+conversation_field: messages
+reasoning_effort_field: reasoning_effort
+assistant_message_template: "<|message_model|>"  # the release's chat template opens each assistant message with it
+test_size: 0.03
+dataset_num_proc: 8
+
+# --- Sequence (one unpadded row per micro-batch; an over-length row is dropped, never truncated) ---
+max_length: 2048
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+# --- Optimizer & LR ---
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 0.05
+num_train_epochs: 3.0
+seed: 42
+
+# --- Checkpointing & eval (every save at the checkpoint's own 3 passes) ---
+output_dir: ../checkpoints/elastic-s4-pass2-r32-v2
+save_strategy: epoch
+save_total_limit: 3  # epochs 1, 2, 3 all kept
+eval_strategy: epoch
+logging_steps: 1

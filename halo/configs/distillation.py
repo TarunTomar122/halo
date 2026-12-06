@@ -5,7 +5,14 @@ from typing import Any, ClassVar, Literal, get_args
 
 from transformers import TrainingArguments
 
-from halo.config_validation import ValidatedConfig, present, reject_non_default_args, require_finite, require_int
+from halo.config_validation import (
+    ValidatedConfig,
+    present,
+    reject_non_default_args,
+    require_finite,
+    require_int,
+    require_text,
+)
 from halo.configs.script_arguments import (
     DEFAULT_ANSWER_FIELD,
     CommonScriptArguments,
@@ -270,6 +277,95 @@ class TeacherDistillScriptArguments(VisionTrainingArguments, ConversationRenderA
         super()._validate_fields()
         if not self.teacher_model:
             raise ValueError("teacher_model must be specified for distillation")
+
+
+@dataclass
+class PassDistillScriptArguments(VisionTrainingArguments, ConversationRenderArguments, CommonScriptArguments):
+    """Pass distillation on a looped decoder (Inkling-2-Mini): the policy's own weights, adapter off, at
+    ``teacher_loop_passes`` are the teacher of the adapter at ``student_loop_passes``; one resident copy of the model."""
+
+    PROJECT_NAME: ClassVar[str] = "llm_distillation"
+
+    conversation_field: str = field(
+        default="messages", metadata={"help": "Dataset column holding the conversation, a list of role/content dicts."}
+    )
+    teacher_loop_passes: int = field(
+        default=3, metadata={"help": "Loop passes of the teacher forward (adapter off, no gradient)."}
+    )
+    student_loop_passes: int = field(
+        default=1,
+        metadata={"help": "Loop passes of the student forward (adapter on), held through its checkpointed backward."},
+    )
+    distill_chunk_rows: int = field(
+        default=256,
+        metadata={
+            "help": "Supervised positions projected through the LM head per chunk of the divergence, so no "
+            "[tokens, vocab] plane outlives its chunk."
+        },
+    )
+    adapter_scope: Literal["post_loop_only", "text_tower"] = field(
+        default="post_loop_only",
+        metadata={
+            "help": "Which modules the LoRA may adapt, checked against an explicit manifest. post_loop_only: the "
+            "post-loop attention projections (the speculative draft). text_tower: every text layer's attention "
+            "projections, plus the looped layers' message gates when student_loop_passes >= 2 (a 1-pass student "
+            "never runs a gate); never the head, embeddings, vision tower, routers or experts."
+        },
+    )
+    verify_labels: bool = field(
+        default=True,
+        metadata={
+            "help": "Before loading the model, collate label_check_rows real training rows and fail unless the prompt "
+            "and padding are masked and any native reasoning turn (thinking, transition, answer, endings) is "
+            "supervised."
+        },
+    )
+    require_reasoning_labels: bool = field(
+        default=False,
+        metadata={"help": "Fail the label check when no checked row holds a native <|content_thinking|> turn."},
+    )
+    label_check_rows: int = field(
+        default=8, metadata={"help": "Training rows the startup label check collates and inspects."}
+    )
+    check_labels_only: bool = field(
+        default=False,
+        metadata={"help": "Run the label check with the tokenizer alone (no model load), print its report and exit."},
+    )
+    verify_teacher_parity: bool = field(
+        default=True,
+        metadata={
+            "help": "Fail unless every intended LoRA group gets a nonzero gradient at the first micro-batch and, after "
+            "the first optimizer update, the adapter-off teacher's logits on a probe row equal the pre-step ones "
+            "exactly (max_abs_diff == 0.0)."
+        },
+    )
+    init_adapter_from: str | None = field(
+        default=None,
+        metadata={
+            "help": "A saved adapter directory (adapter_model.safetensors + adapter_config.json) whose LoRA weights "
+            "start this run's adapter, with a fresh optimizer, schedule and step count. Its rank, alpha and target "
+            "modules must be this run's, key for key and shape for shape. It lies outside output_dir, and only this "
+            "run's own checkpoints resume over it."
+        },
+    )
+
+    def _validate_fields(self) -> None:
+        super()._validate_fields()
+        owner = type(self).__name__
+        require_text(owner, **present(init_adapter_from=self.init_adapter_from))
+        require_int(owner, ge=1, teacher_loop_passes=self.teacher_loop_passes)
+        require_int(owner, ge=1, student_loop_passes=self.student_loop_passes)
+        require_int(owner, ge=1, distill_chunk_rows=self.distill_chunk_rows)
+        require_int(owner, ge=1, label_check_rows=self.label_check_rows)
+        if self.adapter_scope not in ("post_loop_only", "text_tower"):
+            raise ValueError(
+                f"{owner}: adapter_scope must be post_loop_only or text_tower, got {self.adapter_scope!r}"
+            )
+        if self.student_loop_passes >= self.teacher_loop_passes:
+            raise ValueError(
+                f"{owner}: student_loop_passes ({self.student_loop_passes}) must be below teacher_loop_passes "
+                f"({self.teacher_loop_passes}): the student is the shallower draft of the teacher."
+            )
 
 
 @dataclass

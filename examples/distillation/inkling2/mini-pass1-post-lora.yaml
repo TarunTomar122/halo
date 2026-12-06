@@ -1,0 +1,58 @@
+# Inkling-2-Mini Pass-1 draft (Play B, Phase 1): pass distillation with one resident model on one H200 (EP1, bf16).
+# The teacher is Mini itself at its 3 loop passes with the adapter off (no gradient); the student is the same weights
+# at 1 pass with a LoRA on the post-loop attention only (layers 18-23, 30 modules), fit by forward KL (T = 1, the
+# parser's defaults) on the assistant tokens, projected through the LM head 256 positions at a time. Adapter-off
+# logits never change, so the self-speculative verifier (scripts/benchmarks/inkling2_self_spec.py --adapter_dir) stays
+# the release bit for bit.
+# Launch:
+#   CUDA_VISIBLE_DEVICES=0 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+#     python scripts/training/distillation/inkling2_pass_distill.py <this config>
+
+# --- Model ---
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"  # the release's tokenizer names no pad (nor eos) token
+moe_balancing: none  # the experts are frozen, so there is no routing to balance
+
+# --- LoRA (the parser's r=16, alpha 32) on the post-loop attention ---
+use_peft: true
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.(18|19|20|21|22|23)\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+# --- Pass distillation (teacher 3 passes, student 1 and chunks of 256 positions are the defaults) ---
+use_chunked_distillation_loss: true
+
+# --- Dataset (scripts/before_training/prepare_pass_distill_data.py; paths from ~/halo-inkling/halo) ---
+# 1,024 single-turn Tulu 3 SFT rows (allenai/tulu-3-sft-mixture at the commit in data/pass_distill/manifest.json), 256
+# each from Persona Python, Persona intermediate algebra, FLAN v2 chain-of-thought and English OpenAssistant, rendered
+# with no reasoning_effort (the template's 0.9, as inkling2_self_spec.py bench renders). The 128 held-out prompts of
+# data/pass_distill/tulu3_128_eval.jsonl are for `bench --prompts_file`, never trained on.
+dataset:
+- ../data/pass_distill/tulu3_1024_train.jsonl
+assistant_message_template: "<|message_model|>"  # the release's chat template opens each assistant turn with it
+test_size: 0.01  # ~11 rows held out for the KL eval loss; 64 x 16 micro-batches then wrap ~11 rows into a 2nd epoch
+dataset_num_proc: 16
+
+# --- Sequence (one unpadded row per micro-batch; an over-length row is dropped) ---
+max_length: 2048
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+# --- Optimizer & LR ---
+# 64 optimizer steps of 16 rows = one pass over the 1,024 rows; a checkpoint every 16 steps (16, 32, 48, 64), so each
+# one lands inside a <2 h H200 slot
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 4
+max_steps: 64
+
+# --- Checkpointing & eval (every save at the checkpoint's 3 passes) ---
+output_dir: checkpoints/inkling2-mini-pass1-post-lora
+save_steps: 16
+save_total_limit: 4
+eval_strategy: steps
+eval_steps: 16
+logging_steps: 1

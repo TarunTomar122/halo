@@ -203,6 +203,7 @@ Each trainer combines a **trainer config** (hyperparameters) with **script argum
 | `DistributedRewardTrainer` | [RewardConfig](#trl-trainer-configs) (TRL) | [RewardScriptArguments](#other-script-arguments) | `reward/reward_model.py` |
 | `ClassificationTrainer` | [ClassificationConfig](#classificationconfig) | [ClassificationScriptArguments](#other-script-arguments) | `classification.py` |
 | `DistributedTeacherDistillationTrainer` | [TeacherDistillationConfig](#teacherdistillationconfig) | [TeacherDistillScriptArguments](#teacherdistillscriptarguments) | `distillation/teacher_distill.py` |
+| `PassDistillationTrainer` (Inkling-2-Mini) | [TeacherDistillationConfig](#teacherdistillationconfig) | [PassDistillScriptArguments](#passdistillscriptarguments) | `distillation/inkling2_pass_distill.py` |
 | `DistributedSelfDistillationTrainer` (offline SDPG) | [SFTConfig](#trl-trainer-configs) (TRL) | [SelfDistillScriptArguments](#selfdistillscriptarguments) | `distillation/self_distill.py` |
 | `EmbeddingTrainer` | [EmbeddingConfig](#embeddingconfig) (extends `SentenceTransformerTrainingArguments`) | [EmbeddingScriptArguments](#other-script-arguments) | `embedding.py` |
 
@@ -435,6 +436,23 @@ The class also overrides four `TrainingArguments` defaults: `learning_rate=1e-6`
 | `train_on_completions_only` | `bool` | `True` | Mask prompt tokens, train only on assistant completions (text and VLM paths alike). |
 | `assistant_message_template` | `str \| None` | `None` | The rendered assistant-turn prefix of the model's chat template; required when `train_on_completions_only` is on (no default fits every template — a missing or mismatched marker raises at startup) and refused when it is off. |
 | `interleaved_thinking` | `bool` | `False` | Pass `clear_thinking=False` to `apply_chat_template` (GLM-family templates). Text-only: the VLM path raises (no supported VLM template has the switch). |
+
+### PassDistillScriptArguments
+
+**Source:** `halo/configs/distillation.py`. Pass distillation on a looped decoder (Inkling-2-Mini) with one resident model: the checkpoint with its adapter off is the teacher of a LoRA on its post-loop attention ([Inkling-2-Mini](../models/inkling2.md#inkling-2-mini)). The conversation-rendering fields are [TeacherDistillScriptArguments](#teacherdistillscriptarguments)' without the teacher's; the trainer refuses `use_chunked_distillation_loss: false` and any LoRA target outside the `adapter_scope` manifest.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `teacher_loop_passes` | `int` | `3` | Loop passes of the teacher forward (adapter off, eval mode, no gradient); must be the checkpoint's `loop_num_passes`. |
+| `student_loop_passes` | `int` | `1` | Loop passes of the student forward, held through its checkpointed backward; below `teacher_loop_passes`. |
+| `distill_chunk_rows` | `int` | `256` | Supervised positions projected through the LM head per chunk of the divergence. |
+| `adapter_scope` | `"post_loop_only" \| "text_tower"` | `"post_loop_only"` | Which modules the LoRA may adapt, checked against an explicit manifest: the post-loop attention projections, or every text layer's attention projections plus the looped layers' message gates when `student_loop_passes >= 2`. Never the head, embeddings, vision tower, routers or experts. |
+| `verify_labels` | `bool` | `True` | Before the model loads, collate `label_check_rows` training rows and fail unless the prompt and padding are masked and any native reasoning turn is supervised. |
+| `require_reasoning_labels` | `bool` | `False` | Fail the label check when no checked row holds a native `<\|content_thinking\|>` turn. |
+| `label_check_rows` | `int` | `8` | Training rows the startup label check collates and inspects. |
+| `check_labels_only` | `bool` | `False` | Run the label check with the tokenizer alone (no model load), print its report and exit. |
+| `verify_teacher_parity` | `bool` | `True` | Fail unless every intended LoRA group gets a nonzero gradient at the first micro-batch and, after the first update, the adapter-off teacher's logits on a probe row equal the pre-step ones exactly. |
+| `init_adapter_from` | `str \| None` | `None` | A saved adapter directory whose LoRA weights start the run's adapter (a warm start: fresh optimizer, schedule and step count). Its `adapter_config.json` must carry the run's `r`, `rank_pattern`, `target_modules` and LoRA scaling, and its tensors the live adapter's keys and shapes, or the trainer refuses before any copy. It must lie outside `output_dir`, and a resume must name a checkpoint inside it. A trainer constructed with an `optimizers` pair is refused: the warm start builds both at `train()`. |
 
 ## ClassificationConfig
 

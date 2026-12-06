@@ -1,0 +1,64 @@
+# Router v4 draft retrain (research/elastic_loop/router_v2/BRIEF-v4-draft-retrain.md, Astra GO option A): the ONE place
+# for v4's fixed values. Every v4 script and job reads this file (v4/v4_common.py). v4 is NOT OP1: it reuses OP1's
+# recipe, row converter and checks, but has its own rows, config, output dir and adapter; OP1's adapter and evaluation
+# embargo are untouched. A change here is a change of the pre-registered plan.
+plan: research/elastic_loop/router_v2/BRIEF-v4-draft-retrain.md
+seed: 42
+
+mini:  # the public Mini snapshot (same as OP1 recipe.yaml mini)
+  repo: thinkingmachines/Inkling-2-Mini
+  revision: fcd43a4241eb71e9f56f5f4d4bb125438cc613d9
+
+container:
+  image: public.ecr.aws/whitecircle/halo:hopper-1.3.0@sha256:aaeab65bf047504335f83964f88e41575e0d7d4b7e3562392b68f297701425c5
+
+data:
+  # private inputs, never committed; each pinned by sha256 before it is read
+  sets_manifest_sha256: b024121eb95a5a9bb09538bfa58e76b376b46ffffe5c9d74f4ff509bea1f8a89  # OP1 EXPECTED_OP1_SETS_SHA256
+  attempts_sha256: 962236d964e3629a35f2797db4e620e6e380fae8e097980260bf4c0b17ff37cc  # attempts_op1R.jsonl (497, stopped)
+  attempts_n: 497
+  rollout_job_configs_sha256:  # the producing job's batch-parity evidence (config_op1R.<job>.json), pinned
+    "3774531": 3f5476122f418ba2e42aaeccb69c60280c285cd6d28cd63027328db09030d02a
+  verified_traces_sha256: 38b88332cca09403af6dc93b50d665f37ded193286e4b8ab31d49a24b1282483  # s4p_p1 (OP1 sources pin)
+  cal_records_sha256: e695a8920d6a474bf986f46473d67c1b63cc074062a3c81c138e476fd4ec6050  # cal_a1_mini3.jsonl (180 stock)
+  cal_records_n: 180
+  rollout_cap: 1024  # a rollout or trace with generated length >= this is capped and excluded, whatever its grade
+  verified_effort: high
+  verified_teacher: {model: mini, passes: 3}
+  mix:
+    ratio: 1.0  # verified rows = ratio x eligible rollout rows (Astra: 1:1, stratified, no new rollouts)
+    stratify_by: domain  # the verified pool's domain field (gen_chat is its own stratum)
+    order: sha256(id)  # ascending sha256 of the UTF-8 id within each stratum
+    allocation: largest_remainder  # proportional to the eligible pool; ties by stratum name
+  rows_file: v4_train_rows.jsonl
+  manifest_file: v4_rows_manifest.json
+  partial_file: op1R_partial_manifest.json
+  # cal families with no same-benchmark training rows (reported, not filled)
+  cal_families: [bfcl, crux, gsm8k, ifeval, math, mmlu_pro, proc]
+
+training:  # OP1's training block, unchanged (op1/recipe.yaml training), on v4 rows into a fresh v4 dir
+  config: research/elastic_loop/configs/v4_pass1_r64_acc.yaml
+  op1_config: research/elastic_loop/configs/op1_pass1_r64_onpolicy.yaml  # v4 config == this, dataset/output_dir aside
+  parent_checkpoint_name: checkpoint-77
+  parent_adapter_sha256: 2539d15f77e6a4b2424d2cdb32bfb6d77a3a005e06cb614f7429fb61a68637cd
+  parent_adapter_config_sha256: d49d1c1c933806a9fed62833d006b195d4c183e54317a105417c53bab090915f
+  output_dir_name: v4-pass1-r64-acc  # under /outputs/train in the container; must not exist before training
+  checkpoint: final  # the final checkpoint is the adapter (no selection)
+
+gate:  # pre-registered before training (Astra 20:05 UTC), computed by v4/gate_verdict.py
+  min_agreement: 0.910  # p1acc token-weighted teacher-forced agreement with stock's serial token, 180 cal-A items
+  max_family_decline: 0.010  # no cal family's p1acc agreement more than 1.0 point below p1's
+  max_time_ratio: 0.95  # simulated v4 / v3 total time (both WITH lookup)
+  ratio_upper_below: 1.0  # the paired family-stratified bootstrap upper 95% bound must be < this
+  n_boot: 10000
+  boot_seed: 20261205  # spec_sim.SEED
+  baseline_p1_agreement: 0.8930831860545914  # router_v2/gate_result/summary.json (reproduction check, not gating)
+
+sim:  # router v3 = specp1:12:3.0:look2x15 (scripts/benchmarks/inkling2_specdec.py); v4 = the same with p1acc
+  kmax: 12
+  tau: 3.0
+  lookup: {min_n: 2, max_n: 4, L: 15, min_cont: 1}
+  host_s: 0.010  # host overhead per forward (pld_sim.H)
+  # the H200 gate timings both sims price with (p1acc merges the same 120 modules as p1: identical per-forward cost)
+  timings: research/elastic_loop/router_v2/gate_result/timings.json
+  timings_sha256: aea76d746f80fd0cd6f40a47ea52e0da25f40a698b6120345e54bb6861b6e8bf

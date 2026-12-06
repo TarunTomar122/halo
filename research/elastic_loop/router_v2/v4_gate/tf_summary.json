@@ -1,0 +1,206 @@
+{
+ "items": 180,
+ "positions": 132402,
+ "configs": {
+  "stock3": {
+   "agree": 0.9893279557710608,
+   "agree_item_mean": 0.9893069892018166,
+   "nonfinite_rows": 0,
+   "by_family": {
+    "bfcl": {
+     "items": 10,
+     "positions": 1334,
+     "agree": 0.9820089955022488
+    },
+    "crux": {
+     "items": 32,
+     "positions": 13223,
+     "agree": 0.9916055358088179
+    },
+    "gsm8k": {
+     "items": 30,
+     "positions": 12092,
+     "agree": 0.9927224611313265
+    },
+    "ifeval": {
+     "items": 18,
+     "positions": 29737,
+     "agree": 0.9888018293708175
+    },
+    "math": {
+     "items": 32,
+     "positions": 28572,
+     "agree": 0.9920901581968361
+    },
+    "mmlu_pro": {
+     "items": 18,
+     "positions": 18704,
+     "agree": 0.983051753635586
+    },
+    "proc": {
+     "items": 40,
+     "positions": 28740,
+     "agree": 0.9890744606819764
+    }
+   }
+  },
+  "p1": {
+   "agree": 0.8930831860545914,
+   "agree_item_mean": 0.9061245762149905,
+   "nonfinite_rows": 0,
+   "by_family": {
+    "bfcl": {
+     "items": 10,
+     "positions": 1334,
+     "agree": 0.9107946026986506
+    },
+    "crux": {
+     "items": 32,
+     "positions": 13223,
+     "agree": 0.9048627391666036
+    },
+    "gsm8k": {
+     "items": 30,
+     "positions": 12092,
+     "agree": 0.916142904399603
+    },
+    "ifeval": {
+     "items": 18,
+     "positions": 29737,
+     "agree": 0.8818979722231564
+    },
+    "math": {
+     "items": 32,
+     "positions": 28572,
+     "agree": 0.881912361752765
+    },
+    "mmlu_pro": {
+     "items": 18,
+     "positions": 18704,
+     "agree": 0.8394461077844312
+    },
+    "proc": {
+     "items": 40,
+     "positions": 28740,
+     "agree": 0.9347251217814893
+    }
+   }
+  },
+  "p1acc": {
+   "agree": 0.8938309088986571,
+   "agree_item_mean": 0.9056392251228655,
+   "nonfinite_rows": 0,
+   "by_family": {
+    "bfcl": {
+     "items": 10,
+     "positions": 1334,
+     "agree": 0.9085457271364318
+    },
+    "crux": {
+     "items": 32,
+     "positions": 13223,
+     "agree": 0.9023670876503063
+    },
+    "gsm8k": {
+     "items": 30,
+     "positions": 12092,
+     "agree": 0.9177141912007939
+    },
+    "ifeval": {
+     "items": 18,
+     "positions": 29737,
+     "agree": 0.8828395601439284
+    },
+    "math": {
+     "items": 32,
+     "positions": 28572,
+     "agree": 0.8820873582528349
+    },
+    "mmlu_pro": {
+     "items": 18,
+     "positions": 18704,
+     "agree": 0.8410500427715997
+    },
+    "proc": {
+     "items": 40,
+     "positions": 28740,
+     "agree": 0.9365692414752957
+    }
+   }
+  }
+ },
+ "npz_sha256": "515f9e49d27970f810f83788d9ed00a03b50fa4f9b4dc6de939e2de4350ac411",
+ "complete": true,
+ "ids_requested": 180,
+ "smoke": false,
+ "adapters": {
+  "p1": {
+   "adapter_model.safetensors": "2539d15f77e6a4b2424d2cdb32bfb6d77a3a005e06cb614f7429fb61a68637cd",
+   "adapter_config.json": "d49d1c1c933806a9fed62833d006b195d4c183e54317a105417c53bab090915f"
+  },
+  "p1acc": {
+   "adapter_model.safetensors": "3b3cca1a4a22e29e72577ad424d8c01df45093a8e02f706e3f42bd65deb8288c",
+   "adapter_config.json": "4abfa73521511a989e9fab63360dc48da059b7b83abfc8a1e5d1a2503c3f3d48"
+  }
+ },
+ "env": {
+  "python": "3.12.3",
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "gpu": "NVIDIA H200",
+  "inkling_rev": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+  "transformers": "5.24.1"
+ },
+ "bank": {
+  "mini_path": "/hf/hub/models--thinkingmachines--Inkling-2-Mini/snapshots/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+  "load_s": 14.4,
+  "modules": 120,
+  "bank": {
+   "sets": {
+    "pristine": {
+     "tensors": 120,
+     "bytes": 948436992,
+     "gib": 0.88330078125,
+     "dtypes": {
+      "torch.bfloat16": 120
+     }
+    },
+    "p1": {
+     "tensors": 120,
+     "bytes": 948436992,
+     "gib": 0.88330078125,
+     "dtypes": {
+      "torch.bfloat16": 120
+     }
+    },
+    "p1acc": {
+     "tensors": 120,
+     "bytes": 948436992,
+     "gib": 0.88330078125,
+     "dtypes": {
+      "torch.bfloat16": 120
+     }
+    }
+   },
+   "total_bytes": 2845310976,
+   "total_gib": 2.64990234375,
+   "adapters": {
+    "p1": {
+     "adapter": "/inputs/parent/checkpoint-77",
+     "modules": 120,
+     "changed_by_merge": 120,
+     "bytes": 948436992,
+     "build_s": 0.54
+    },
+    "p1acc": {
+     "adapter": "/outputs/train/p1acc",
+     "modules": 120,
+     "changed_by_merge": 120,
+     "bytes": 948436992,
+     "build_s": 0.43
+    }
+   }
+  }
+ },
+ "wall_s": 112.9
+}

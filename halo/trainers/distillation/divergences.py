@@ -341,11 +341,13 @@ def projected_distillation_terms(
     *,
     vocab: int,
     trains_cross_entropy: bool,
+    chunk_rows: int | None = None,
 ) -> torch.Tensor:
     """``[N, C]``: per row the hard-label cross-entropy (with a gradient only when ``trains_cross_entropy``), then for
     each target its vocab-summed divergence and, when it ``gates``, the gate. ``student_logits`` and each target's
-    ``project`` take aligned ``[N, ...]`` rows to logits one chunk at a time under a non-reentrant checkpoint, so no
-    ``[N, vocab]`` plane outlives its chunk; all of them run again in the backward's recompute."""
+    ``project`` take aligned ``[N, ...]`` rows to logits one chunk at a time (``chunk_rows`` rows, ``None`` sizes it by
+    ``vocab``) under a non-reentrant checkpoint, so no ``[N, vocab]`` plane outlives its chunk; all of them run again
+    in the backward's recompute."""
     student_inputs = len(student_rows)
 
     def per_row(labels: torch.Tensor, *rows: torch.Tensor) -> torch.Tensor:
@@ -364,7 +366,8 @@ def projected_distillation_terms(
         return torch.stack([term.to(dtype) for term in terms], dim=-1)
 
     target_rows = [rows for target in targets for rows in target.rows]
-    chunks = checkpointed_chunks(per_row, hard_labels, *student_rows, *target_rows, chunk_rows=logit_chunk_rows(vocab))
+    rows = chunk_rows or logit_chunk_rows(vocab)
+    chunks = checkpointed_chunks(per_row, hard_labels, *student_rows, *target_rows, chunk_rows=rows)
     return torch.cat(list(chunks))
 
 

@@ -1,0 +1,16 @@
+{
+ "adapter_config.json": "4abfa73521511a989e9fab63360dc48da059b7b83abfc8a1e5d1a2503c3f3d48",
+ "adapter_model.safetensors": "3b3cca1a4a22e29e72577ad424d8c01df45093a8e02f706e3f42bd65deb8288c",
+ "checkpoint": "/outputs/train/v4-pass1-r64-acc/checkpoint-115",
+ "eligible_rows": 944,
+ "held_out_rows": 29,
+ "job": "af9c021eacee-1",
+ "mask_audit": {
+  "path": "/outputs/train/mask_audit.json",
+  "sha256": "830b2b8e89900b3bd6c6258183a1a681410bc59d3b406878dc3c38fe198ede2c"
+ },
+ "parent_sha256": "2539d15f77e6a4b2424d2cdb32bfb6d77a3a005e06cb614f7429fb61a68637cd",
+ "rows_sha256": "8391cac8fb9260d2b65e314480d9015c2543ae156e63308c66e8c74e5f1c07a1",
+ "schema": "v4-final-adapter-v1",
+ "trained_rows": 915
+}

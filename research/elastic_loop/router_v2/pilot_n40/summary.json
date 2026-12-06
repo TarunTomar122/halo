@@ -1,0 +1,455 @@
+{
+ "items": 40,
+ "arms": {
+  "specp1:12:3": {
+   "items": 40,
+   "identical": 7,
+   "divergent": [
+    {
+     "id": "cruxeval-sample_248",
+     "first_divergence": 62,
+     "serial_margin": 0.1948261260986328,
+     "spec_margin": 0.04416465759277344,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "gsm8k-test-0000",
+     "first_divergence": 219,
+     "serial_margin": 0.03734397888183594,
+     "spec_margin": 0.03734397888183594,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "ifeval-2724",
+     "first_divergence": 58,
+     "serial_margin": 0.09722900390625,
+     "spec_margin": 0.0723419189453125,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "mmlupro-296",
+     "first_divergence": 69,
+     "serial_margin": 0.19857025146484375,
+     "spec_margin": 0.32025909423828125,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "proc-eval_hard-0004-f709cdbc",
+     "first_divergence": 299,
+     "serial_margin": 0.014675140380859375,
+     "spec_margin": 0.06014442443847656,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "bfcl-multiple_65",
+     "first_divergence": 31,
+     "serial_margin": 0.04620933532714844,
+     "spec_margin": 0.046909332275390625,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "gsm8k-test-0906",
+     "first_divergence": 87,
+     "serial_margin": 0.03199195861816406,
+     "spec_margin": 0.18758010864257812,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "ifeval-2811",
+     "first_divergence": 55,
+     "serial_margin": 0.0,
+     "spec_margin": 0.040313720703125,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": false,
+     "verdict": "nondeterministic"
+    },
+    {
+     "id": "math500-test_algebra_1031",
+     "first_divergence": 246,
+     "serial_margin": 0.0,
+     "spec_margin": 0.026094436645507812,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": false,
+     "verdict": "nondeterministic"
+    },
+    {
+     "id": "mmlupro-6125",
+     "first_divergence": 59,
+     "serial_margin": 0.0505523681640625,
+     "spec_margin": 0.0,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": false,
+     "verdict": "nondeterministic"
+    },
+    {
+     "id": "proc-eval_easy-0025-dfa61cb1",
+     "first_divergence": 125,
+     "serial_margin": 0.0,
+     "spec_margin": 0.07642936706542969,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": false,
+     "verdict": "nondeterministic"
+    },
+    {
+     "id": "cruxeval-sample_688",
+     "first_divergence": 52,
+     "serial_margin": 0.025686264038085938,
+     "spec_margin": 0.13050460815429688,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "gsm8k-test-0697",
+     "first_divergence": 125,
+     "serial_margin": 0.15394020080566406,
+     "spec_margin": 0.29228782653808594,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "ifeval-2929",
+     "first_divergence": 43,
+     "serial_margin": 0.04980278015136719,
+     "spec_margin": 0.0505523681640625,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "math500-test_prealgebra_1787",
+     "first_divergence": 146,
+     "serial_margin": 0.0269317626953125,
+     "spec_margin": 0.0,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": false,
+     "verdict": "nondeterministic"
+    },
+    {
+     "id": "mmlupro-11920",
+     "first_divergence": 131,
+     "serial_margin": 0.175750732421875,
+     "spec_margin": 0.0,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": false,
+     "verdict": "nondeterministic"
+    },
+    {
+     "id": "proc-eval_easy-0058-65ec5303",
+     "first_divergence": 219,
+     "serial_margin": 0.11498260498046875,
+     "spec_margin": 0.048610687255859375,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "bfcl-simple_3",
+     "first_divergence": 88,
+     "serial_margin": 0.04635047912597656,
+     "spec_margin": 0.04635047912597656,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "cruxeval-sample_229",
+     "first_divergence": 41,
+     "serial_margin": 0.07761001586914062,
+     "spec_margin": 0.11731910705566406,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "gsm8k-test-0478",
+     "first_divergence": 22,
+     "serial_margin": 0.07585716247558594,
+     "spec_margin": 0.1264476776123047,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "ifeval-2577",
+     "first_divergence": 64,
+     "serial_margin": 0.0,
+     "spec_margin": 0.027357101440429688,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": false,
+     "verdict": "nondeterministic"
+    },
+    {
+     "id": "math500-test_prealgebra_1572",
+     "first_divergence": 52,
+     "serial_margin": 0.0505523681640625,
+     "spec_margin": 0.0520782470703125,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "mmlupro-2047",
+     "first_divergence": 105,
+     "serial_margin": 0.0,
+     "spec_margin": 0.05944061279296875,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": false,
+     "verdict": "nondeterministic"
+    },
+    {
+     "id": "proc-eval_easy-0046-85a6b185",
+     "first_divergence": 212,
+     "serial_margin": 0.069610595703125,
+     "spec_margin": 0.0706024169921875,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "bfcl-multiple_59",
+     "first_divergence": 27,
+     "serial_margin": 0.14568328857421875,
+     "spec_margin": 0.0,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": false,
+     "verdict": "nondeterministic"
+    },
+    {
+     "id": "cruxeval-sample_599",
+     "first_divergence": 139,
+     "serial_margin": 0.051731109619140625,
+     "spec_margin": 0.03532600402832031,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "ifeval-1361",
+     "first_divergence": 41,
+     "serial_margin": 0.1197509765625,
+     "spec_margin": 0.0,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": false,
+     "verdict": "nondeterministic"
+    },
+    {
+     "id": "math500-test_intermediate_algebra_1791",
+     "first_divergence": 10,
+     "serial_margin": 0.1191253662109375,
+     "spec_margin": 0.0,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": false,
+     "verdict": "nondeterministic"
+    },
+    {
+     "id": "mmlupro-1809",
+     "first_divergence": 110,
+     "serial_margin": 0.194549560546875,
+     "spec_margin": 0.04635047912597656,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "proc-eval_med-0002-4d5028e2",
+     "first_divergence": 103,
+     "serial_margin": 0.12118911743164062,
+     "spec_margin": 0.21049118041992188,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "gsm8k-test-0389",
+     "first_divergence": 97,
+     "serial_margin": 0.0,
+     "spec_margin": 0.5749626159667969,
+     "bf16_ulp": 0.125,
+     "near_tie": false,
+     "reproduced": false,
+     "verdict": "nondeterministic"
+    },
+    {
+     "id": "ifeval-2667",
+     "first_divergence": 27,
+     "serial_margin": 0.054439544677734375,
+     "spec_margin": 0.2007312774658203,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    },
+    {
+     "id": "math500-test_number_theory_183",
+     "first_divergence": 129,
+     "serial_margin": 0.033000946044921875,
+     "spec_margin": 0.033000946044921875,
+     "bf16_ulp": 0.125,
+     "near_tie": true,
+     "reproduced": true,
+     "verdict": "near_tie"
+    }
+   ],
+   "accuracy": 0.95,
+   "serial_accuracy_same_items": 0.925,
+   "only_spec_correct": 1,
+   "only_serial_correct": 0,
+   "truncated": 1,
+   "total_sec": 2917.2872565905254,
+   "serial_total_sec_same_items": 4694.390319641969,
+   "wall_ratio": 0.6214411367508573,
+   "wall_ratio_ci95": [
+    0.5455760886263364,
+    0.6918295864830724
+   ],
+   "wall_ratio_family_weighted": {
+    "ratio": 0.6050016396602452,
+    "ci95": [
+     0.5245571741086206,
+     0.6910072293555779
+    ],
+    "reps": 10000,
+    "seed": 0,
+    "weights": {
+     "bfcl": 1.6666666666666667,
+     "crux": 5.333333333333333,
+     "gsm8k": 5.0,
+     "ifeval": 3.0,
+     "math": 5.333333333333333,
+     "mmlu_pro": 3.6,
+     "proc": 8.0
+    },
+    "sampled": {
+     "bfcl": 6,
+     "crux": 6,
+     "gsm8k": 6,
+     "ifeval": 6,
+     "math": 6,
+     "mmlu_pro": 5,
+     "proc": 5
+    },
+    "population": {
+     "bfcl": 10,
+     "crux": 32,
+     "gsm8k": 30,
+     "ifeval": 18,
+     "math": 32,
+     "mmlu_pro": 18,
+     "proc": 40
+    },
+    "families_missing": []
+   },
+   "wall_ratio_identical_items": 0.6485889104107532,
+   "wall_ratio_by_family": {
+    "bfcl": 0.6194651685058896,
+    "crux": 0.6592880071943897,
+    "gsm8k": 0.4935457399017147,
+    "ifeval": 0.6294285980593001,
+    "math": 0.6022599187472741,
+    "mmlu_pro": 0.7000138811844291,
+    "proc": 0.5466863091946136
+   },
+   "items_by_family": {
+    "bfcl": 6,
+    "crux": 6,
+    "gsm8k": 6,
+    "ifeval": 6,
+    "math": 6,
+    "mmlu_pro": 5,
+    "proc": 5
+   },
+   "mean_tokens_per_round": 3.4133000138831044,
+   "mean_accepted": 2.4263501318894907,
+   "accept_hist": [
+    1301,
+    2863,
+    1079,
+    565,
+    323,
+    207,
+    150,
+    91,
+    72,
+    48,
+    53,
+    53,
+    398,
+    0
+   ],
+   "time_s": {
+    "total": 2917.287256590526
+   },
+   "diagnostics_time_s": null,
+   "nonfinite_logits": 0
+  }
+ },
+ "serial": {
+  "accuracy": 0.925,
+  "total_sec": 4694.390319641969,
+  "truncated": 2,
+  "identical_to_stored_cal": 4
+ },
+ "complete": true,
+ "merged_from": [
+  "research/elastic_loop/router_v2/runs/specdec-n40-84b61858610e/specdec/s00of04/specdec",
+  "research/elastic_loop/router_v2/runs/specdec-n40-84b61858610e/specdec/s01of04/specdec",
+  "research/elastic_loop/router_v2/runs/specdec-n40-84b61858610e/specdec/s02of04/specdec",
+  "research/elastic_loop/router_v2/runs/specdec-n40-84b61858610e/specdec/s03of04/specdec"
+ ],
+ "fingerprint": {
+  "arms": [
+   "specp1:12:3"
+  ],
+  "n": 40,
+  "code_commit": "84b61858610e2f3a8c8a9d72b8f48f58b876455f",
+  "max_new_tokens": 3072,
+  "effort": "high",
+  "spec_protocol": "specdec-v2"
+ }
+}

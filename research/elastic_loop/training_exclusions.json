@@ -1,0 +1,21 @@
+{
+ "version": 1,
+ "reviewed_by": "Neon decision seat (gemini-4-neon, high) + participant agent read of each pair, 2026-12-03",
+ "decision": "research/elastic_loop/NEON-real-build-exclusions.md",
+ "rows": [
+  {"id": "mathtrain-04762", "source_set": "s3_traces", "rules": ["substring", "ngram13"], "matched": ["mmlu"],
+   "justification": "genuine verbatim copy of an MMLU question"},
+  {"id": "mathtrain-02402", "source_set": "s3_traces", "rules": ["substring", "ngram13"], "matched": ["mmlu", "mmlu_pro"],
+   "justification": "genuine verbatim copy of an MMLU / MMLU-Pro question (not a sealed test item)"},
+  {"id": "mathtrain-03602", "source_set": "s3_traces", "rules": ["ngram13"], "matched": ["math500", "elastic:test_math_404.jsonl"],
+   "justification": "distinct problem sharing MATH template text with a MATH-500 item; excluded conservatively"},
+  {"id": "mathtrain-03713", "source_set": "s3_traces", "rules": ["ngram13"], "matched": ["math500", "elastic:test_math_404.jsonl"],
+   "justification": "distinct problem sharing MATH template text with a MATH-500 item; excluded conservatively"},
+  {"id": "mathtrain-06859", "source_set": "s3_traces", "rules": ["ngram13", "shingles"], "matched": ["math500", "elastic:test_math_404.jsonl", "math500-test_precalculus_659"],
+   "justification": "distinct problem sharing MATH template text with a MATH-500 item (also an ambiguous shingle pair); excluded conservatively"},
+  {"id": "mathtrain-01895", "source_set": "train_math_pool", "rules": ["content"], "matched": ["mmlupro-8164"],
+   "justification": "pool row (never trained) whose question equals sealed test item mmlupro-8164; removed from the active pool"},
+  {"id": "mathtrain-01116", "source_set": "train_math_pool", "rules": ["content"], "matched": ["mmlupro-8828"],
+   "justification": "pool row (never trained) whose question equals sealed test item mmlupro-8828; removed from the active pool"}
+ ]
+}

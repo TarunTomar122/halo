@@ -1,0 +1,66 @@
+# Stage 4+ p1r64_v2 (NEON-adaptive-router-plan.md Section 3.1 items 2-3): research/elastic_loop/configs/s3_pass1_r32.yaml
+# (the Stage-3 p1r32 recipe: 1-pass student, LoRA on the 120 text-layer attention modules, teacher stock Mini at 3
+# passes, chunked forward KL T=1 mixed 50/50 with gold CE, max_length 2048, accum 8, LR 1e-4 cosine with 5 % warmup,
+# 3 epochs, seed 42, save + eval every epoch) with ONLY the data path, output_dir and rank changed: r64/alpha128 on the
+# same 120 modules (30,867,456 parameters, the plan's 30.9M; the merged bank slot is the same size as r32's).
+# Data: the frozen p1 subset verified_traces_s4p_p1.jsonl (the Stage-4+ corpus rows of <= 1,024 rendered tokens, written
+# by `merge_traces --p1_out` and checked by `--check_merged --check_p1`; research/elastic_loop/jobs/halo-el-s4-freeze.sbatch).
+# Train with research/elastic_loop/jobs/halo-el-s4-train.sbatch (ADAPTER=p1r64_v2).
+
+# --- Model ---
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"  # the release's tokenizer names no pad (nor eos) token
+eos_token: "<|end_message|>"  # thinking and answer messages are each a supervised span (see elastic_pass2_r16.yaml)
+moe_balancing: none  # the experts are frozen, so there is no routing to balance
+
+# --- Elastic-Loop pass distillation ---
+teacher_loop_passes: 3
+student_loop_passes: 1
+adapter_scope: text_tower
+distill_chunk_rows: 256
+use_chunked_distillation_loss: true
+distill_loss: kl_divergence
+distill_temperature: 1.0
+distill_alpha: 0.5
+verify_labels: true
+require_reasoning_labels: true
+verify_teacher_parity: true
+
+# --- LoRA r64 / alpha 128 on 120 attention modules (Stage 3: r32 / alpha 64) ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(?:q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+# --- Dataset ---
+dataset:
+- ../data/elastic_loop/traces/verified_traces_s4p_p1.jsonl
+conversation_field: messages
+reasoning_effort_field: reasoning_effort
+assistant_message_template: "<|message_model|>"  # the release's chat template opens each assistant message with it
+test_size: 0.03
+dataset_num_proc: 8
+
+# --- Sequence (one unpadded row per micro-batch; an over-length row is dropped, never truncated) ---
+max_length: 2048
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+# --- Optimizer & LR ---
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 0.05
+num_train_epochs: 3.0
+seed: 42
+
+# --- Checkpointing & eval (every save at the checkpoint's own 3 passes) ---
+output_dir: ../checkpoints/elastic-s4-pass1-r64-v2
+save_strategy: epoch
+save_total_limit: 3  # epochs 1, 2, 3 all kept
+eval_strategy: epoch
+logging_steps: 1
