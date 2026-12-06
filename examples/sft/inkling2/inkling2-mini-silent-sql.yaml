@@ -1,0 +1,56 @@
+# Inkling-2-Mini Silent-Loop SQL (Play A): LoRA SFT on one H200 (EP1, bf16) over execution-verified text-to-SQL rows
+# answered with no reasoning, mixed with general replay, each optimizer update at one of 1-5 loop passes.
+# The control at the checkpoint's own 3 passes is inkling2-mini-silent-sql-fixed3.yaml; the two differ only in
+# loop_depth_schedule and output_dir.
+# Data: scripts/before_training/generate_silent_sql.py, then scripts/before_training/mix_silent_sql_train.py
+# (2,400 SQL + 240 replay = 2,640 rows; the dataset path is relative to the checkout).
+# LoRA r16 on the text tower's attention (120 modules) and the looped layers' q/k/v/mlp message gates (144 modules):
+# 264 modules, 14,942,208 trainable parameters at Mini's dimensions. A 1-pass update runs no message gate, so their
+# adapters take no gradient on it.
+# Launch:
+#   CUDA_VISIBLE_DEVICES=0 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py <this config>
+
+# --- Model ---
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"  # the release's tokenizer names no pad (nor eos) token
+moe_balancing: none  # the experts are frozen, so there is no routing to balance
+
+# --- LoRA (the parser's r=16, alpha 32) ---
+use_peft: true
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.(?:self_attn\.(?:q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear|(?:q|k|v|mlp)_message_gate\.(?:down_proj|forget_gate_proj|message_gate_proj))'
+
+# --- Loop depths ---
+loop_depth_schedule: "cycle:1,2,3,4,5"
+
+# --- Dataset ---
+dataset:
+- ../data/silent_sql/train_mix.jsonl
+conversation_field: messages
+reasoning_effort_field: reasoning_effort  # SQL rows "none" (no reasoning), replay rows "high" (the template default)
+assistant_message_template: "<|message_model|>"  # the release's chat template opens each assistant turn with it
+test_size: 0.02
+dataset_num_proc: 8
+
+# --- Sequence (one unpacked row per micro-batch; a row over max_length is dropped, never truncated; bf16,
+# gradient checkpointing, seed 42, report_to none and step saves are the parser's defaults) ---
+max_length: 2048
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+# --- Optimizer & LR ---
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 0.05  # a float below 1 is a ratio of the run's updates
+num_train_epochs: 1.0
+
+# --- Checkpointing & eval (eval and every save run at the checkpoint's 3 passes) ---
+output_dir: checkpoints/inkling2-mini-silent-sql
+save_steps: 100
+save_total_limit: 2
+eval_strategy: steps
+eval_steps: 100
+logging_steps: 1

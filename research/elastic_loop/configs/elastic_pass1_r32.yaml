@@ -1,0 +1,70 @@
+# Elastic-Loop Mini, challenger arm: a dedicated 1-pass adapter distilled from stock Inkling-2-Mini at its 3 loop
+# passes. One resident model (PassDistillationTrainer): the teacher is Mini itself, adapter off, 3 passes, no gradient;
+# the student is the same weights at 1 pass with a LoRA on every text layer's attention projections (120 modules),
+# r32/alpha64 = 15,433,728 parameters, matched in capacity to the 2-pass lead's 14,942,208. Pass 1 receives no messages,
+# so the message gates never run at 1 pass; the trainer refuses any gate target (adapter_scope: text_tower).
+# Loss: chunked full-vocabulary forward KL (T = 1) on the supervised tokens, mixed 50/50 with the gold-token CE
+# (distill_alpha 0.5). The adapter-off 3-pass path is the release bit for bit (checked after step 1).
+# Data: as elastic_pass2_r16.yaml (Mini's verified native CoT traces).
+# Launch (paths from ~/halo-inkling/halo):
+#   CUDA_VISIBLE_DEVICES=0 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+#     python scripts/training/distillation/inkling2_pass_distill.py research/elastic_loop/configs/elastic_pass1_r32.yaml
+
+# --- Model ---
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"  # the release's tokenizer names no pad (nor eos) token
+eos_token: "<|end_message|>"  # thinking and answer messages are each a supervised span (see elastic_pass2_r16.yaml)
+moe_balancing: none  # the experts are frozen, so there is no routing to balance
+
+# --- Elastic-Loop pass distillation ---
+teacher_loop_passes: 3
+student_loop_passes: 1
+adapter_scope: text_tower
+distill_chunk_rows: 256
+use_chunked_distillation_loss: true
+distill_loss: kl_divergence
+distill_temperature: 1.0
+distill_alpha: 0.5
+verify_labels: true
+require_reasoning_labels: true
+verify_teacher_parity: true
+
+# --- LoRA r32 / alpha 64 on 120 attention modules ---
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(?:q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+# --- Dataset ---
+dataset:
+- ../data/elastic_loop/traces/verified_traces_train.jsonl
+conversation_field: messages
+reasoning_effort_field: reasoning_effort
+assistant_message_template: "<|message_model|>"  # the release's chat template opens each assistant message with it
+test_size: 0.03
+dataset_num_proc: 8
+
+# --- Sequence (one unpadded row per micro-batch; an over-length row is dropped, never truncated) ---
+max_length: 2048
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+# --- Optimizer & LR ---
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 0.05
+num_train_epochs: 2.0
+seed: 42
+
+# --- Checkpointing & eval (every save at the checkpoint's own 3 passes) ---
+output_dir: checkpoints/elastic-pass1-r32
+save_steps: 16
+save_total_limit: 6
+eval_strategy: steps
+eval_steps: 16
+logging_steps: 1
