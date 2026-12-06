@@ -1,5 +1,5 @@
 # Elastic-Loop Stage 4+ shared preflight, sourced (never run) by halo-el-s4-*.sbatch, halo-el-{cal,dev,test}-mixed.sbatch
-# and halo-el-fit-router.sbatch AFTER they cd into the reviewed code tree TREE (default ~/halo-inkling/halo-mixed) and
+# and halo-el-fit-router.sbatch AFTER they cd into the reviewed code tree TREE (default $EL_HOME/halo-mixed) and
 # their inline s4_boot authenticated this file and s4_checks.py against the pinned tree manifest (sourcing an
 # unauthenticated copy would let it skip every check below). Every check fails closed (exit 1
 # with the reason); nothing here writes outside the job's own output directory. Paths are the cluster layout of

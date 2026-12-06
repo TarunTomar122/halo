@@ -18,7 +18,7 @@ export INKLING_EXPERTS_STRICT=1 PYTHONPATH=$OP1_TREE
 # the node-local model cache, checked as the probe job checks EL_HF_HOME (halo-el-probe.sbatch el-hf-home): a verified
 # copy staged by research/elastic_loop/slurm/stage_local_models.sbatch for EXPECTED_MODELS_SHA256; here HF_HOME as the
 # operator passes it (env.sh never decides it)
-[ -n "${HF_HOME:-}" ] || die "set HF_HOME (the node-local model cache, e.g. /disk/scratch/$USER/hf_el)"
+[ -n "${HF_HOME:-}" ] || die "set HF_HOME (the node-local model cache, EL_HF_HOME)"
 [[ ${EXPECTED_MODELS_SHA256:-} =~ ^[0-9a-f]{64}$ ]] || die "set EXPECTED_MODELS_SHA256 (the probe job's / the cache's STAGED)"
 if [ -L "$HF_HOME" ] || [ ! -d "$HF_HOME/hub" ] || [ ! -f "$HF_HOME/STAGED" ] \
    || ! grep -q "\"models_sha256\": \"$EXPECTED_MODELS_SHA256\"" "$HF_HOME/STAGED"; then
@@ -76,7 +76,7 @@ op1_log() {  # JOB
 op1_hf_home() {
   local want
   want=$(recipe jobs.hf_home) || die "recipe jobs.hf_home"
-  want=${want//'$USER'/$USER}  # the recipe names the cache per cluster user
+  [ "$want" != '$EL_HF_HOME' ] || want=${EL_HF_HOME:?set EL_HF_HOME (the staged node-local model cache)}
   [ "$HF_HOME" = "$want" ] || die "HF_HOME=$HF_HOME is not the staged cache $want (export HF_HOME=$want in the submitting shell: RUNBOOK.md gpu())"
   echo "hf_home $HF_HOME (staged for ${EXPECTED_MODELS_SHA256:0:12})"
 }

@@ -1,7 +1,7 @@
 """Partition check of the cal-B v3 state_mismatch flags (PREREG_v3_calB.md, addendum) on ONE Modal H200: the hardware
 class of the cal-B run (HF ``h200`` = 1x H200 141 GB). Serial stock Mini, router v2 and router v3 on the 2 flagged ids
 (fresh-set mode), every divergence decision followed by the untimed partition check (``specdec_smoke.py
---partition_check all``), exactly as ``halo-el-statecheck.sbatch`` runs it on an mlp 3g slice.
+--partition_check all``), exactly as ``halo-el-statecheck.sbatch`` runs it on a Slurm-cluster 3g slice.
 
 The code and inputs are a local STAGE directory baked into the image (``git archive`` of the commit + ``CODE_COMMIT`` +
 ``_inputs/{loop1_p1r64_v2_anneal, statecheck_ids.txt, cal_mixed_360.jsonl}``); the job checks the pins below. Mini

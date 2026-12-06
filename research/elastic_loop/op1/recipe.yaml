@@ -85,4 +85,4 @@ jobs:  # A1 has resource priority (plan section 0): every OP1 job is bounded and
   stop_flag: op1/STOP  # under $H: while it exists, no OP1 job starts (op1_stop.sh creates it)
   root: op1  # $H/op1: every OP1 output; the trained adapter goes to $H/checkpoints/op1-*
   checkpoint_prefix: op1-
-  hf_home: /disk/scratch/$USER/hf_el  # the staged node-local cache (stage_local_models.sbatch): every job's HF_HOME
+  hf_home: $EL_HF_HOME  # the staged node-local cache (stage_local_models.sbatch): every job's HF_HOME

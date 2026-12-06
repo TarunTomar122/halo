@@ -35,8 +35,6 @@
 #     --expansion_manifest $D/mixed/manifest_expansion.json --expansion_shards $XS \
 #     --check_p1 $D/traces/verified_traces_s4p_p1.jsonl
 #SBATCH -J halo-el-gen-expansion
-#SBATCH -p Teaching
-#SBATCH -w saxa
 #SBATCH --gres=gpu:h200_3g.71gb:1
 #SBATCH --mem=100G
 #SBATCH -c 8

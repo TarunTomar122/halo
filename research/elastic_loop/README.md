@@ -40,10 +40,32 @@ Startup checks refuse mis-masked labels, and a parity callback proves the adapte
    concise subset, warm-started from step 1 (`init_adapter_from`). This is the released adapter
    ([tarat122/inkling-selfspec-p1-draft](https://huggingface.co/tarat122/inkling-selfspec-p1-draft)).
 
-Jobs: [`jobs/halo-el-s4-train.sbatch`](jobs/halo-el-s4-train.sbatch) (cluster) or
-[`jobs/hfjobs_train.sh`](jobs/hfjobs_train.sh) (HF Jobs, step 1 only), run in the order of
-[`jobs/STAGE4_RUNBOOK.md`](jobs/STAGE4_RUNBOOK.md). The paths of a site come from `EL_HOME` (cluster) or the HF Jobs
-staging variables.
+## Running the pipeline
+
+`research/elastic_loop/jobs/p1_pipeline.sh` runs one stage per call and blocks until that stage's Slurm jobs end:
+
+```bash
+bash research/elastic_loop/jobs/p1_pipeline.sh traces   # prompt pools, teacher traces, the mixed eval build
+bash research/elastic_loop/jobs/p1_pipeline.sh freeze   # merge, decontamination, the p1 subset (freeze_ok.json)
+bash research/elastic_loop/jobs/p1_pipeline.sh train    # p1r64_v2 (configs/s4_pass1_r64_v2.yaml)
+bash research/elastic_loop/jobs/p1_pipeline.sh anneal   # the released p1 (configs/s4_pass1_r64_v2_anneal.yaml)
+```
+
+| Variable | Stages | Meaning |
+|---|---|---|
+| `EL_HOME` | all | The site root. It holds `.venv` (Halo's locked environment), `setup/env.sh` (`HF_HOME`, `INKLING_REPO`, `INKLING_REV`), `data/`, `checkpoints/`, `results/` and the code trees. |
+| `SBATCH_PARTITION`, optionally `SBATCH_NODELIST` | all | Read by `sbatch` itself. The job files pin no partition or node. |
+| `TREE` | traces | The code tree the generation jobs run from (default `$EL_HOME/halo-gen`). |
+| `EXPECTED_TREE_COMMIT`, `EXPECTED_TREE_MANIFEST_SHA256` | freeze, train, anneal | The reviewed commit and the sha256 of its tree manifest (STAGE4_RUNBOOK.md, "Setup"). |
+| `EXPECTED_FREEZE_OK_SHA256` | train, anneal | The freeze job's last line. |
+| `EXPECTED_FREEZE_TREE_COMMIT`, `EXPECTED_PARENT_SELECTION_SHA256`, `EXPECTED_P1_BAR_FAILURE_SHA256` | anneal | The anneal's pins (STAGE4_RUNBOOK.md, "The concise p1 anneal"). The job refuses to start without the p1-bar failure record. |
+
+Training also runs on HF Jobs ([`jobs/hfjobs_train.sh`](jobs/hfjobs_train.sh), step 1 only).
+
+Two caveats apply to a rerun.
+- The CRUXEval eval split excludes every id an earlier experiment touched (`prepare_elastic_loop_data.py --scan_dirs`). A rerun without those files deals a different split.
+- Generation is greedy, but batch-4 bf16 left padding can flip near ties. The frozen trace files that were trained
+  on (sha256 `38b88332…` and `f2a987ba…`) are therefore the reference, not a regenerated copy.
 
 ## 3. The router and its evaluation
 

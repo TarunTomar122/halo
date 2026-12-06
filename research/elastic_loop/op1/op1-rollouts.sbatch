@@ -14,14 +14,13 @@
 # env (the probe job's, plus): OP1_COMMIT EXPECTED_OP1_TREE_MANIFEST_SHA256 EXPECTED_SITE_ENV_SHA256 HF_HOME
 #      EXPECTED_MODELS_SHA256 (HF_HOME's STAGED) EXPECTED_OP1_SETS_SHA256 EXPECTED_A1_SHA256 [A1: the parent to copy
 #      when $OP1/parent/checkpoint-77 is absent; RUNBOOK.md makes the copy before any job] [OP1_ROOT] [BUDGET_MIN]
-#   export HF_HOME=/disk/scratch/$USER/hf_el   # in the submitting process (RUNBOOK.md gpu(), step 2)
-#   sbatch -w saxa --export=ALL,OP1_COMMIT=$C,EXPECTED_OP1_TREE_MANIFEST_SHA256=$M,EXPECTED_SITE_ENV_SHA256=$ENVSHA,\
+#   export HF_HOME=$EL_HF_HOME   # in the submitting process (RUNBOOK.md gpu(), step 2)
+#   sbatch -w $GPU_NODE --export=ALL,OP1_COMMIT=$C,EXPECTED_OP1_TREE_MANIFEST_SHA256=$M,EXPECTED_SITE_ENV_SHA256=$ENVSHA,\
 #     EXPECTED_MODELS_SHA256=$MODELS,EXPECTED_OP1_SETS_SHA256=$SETS,\
 #     EXPECTED_A1_SHA256=$A1SHA $H/halo-op1-$C/research/elastic_loop/op1/op1-rollouts.sbatch   (RUNBOOK.md step 5)
 # Slurm's own -o / -e file (%x-%j.boot) is the bootstrap output only, in $H/op1/logs as RUNBOOK.md gpu() validated it
 # before submission; the job re-validates that dir (op1_common.sh) and only then opens its OP1 log (op1_log).
 #SBATCH -J op1-rollouts
-#SBATCH -p Teaching
 #SBATCH --gres=gpu:h200_3g.71gb:1
 #SBATCH --mem=120G
 #SBATCH -c 8
@@ -36,7 +35,7 @@ umask 027
 export PYTHONDONTWRITEBYTECODE=1
 # op1-boot:begin (identical in every op1-*.sbatch; tests/cpu/test_el_op1.py checks it)
 die0() { echo "FAILED: $*" >&2; exit 1; }
-H=${EL_HOME:-$HOME/halo-inkling}
+H=${EL_HOME:?set EL_HOME}
 OP1_HF_HOME=${HF_HOME:-}  # the operator's node-local cache: env.sh never decides it
 [[ ${EXPECTED_SITE_ENV_SHA256:-} =~ ^[0-9a-f]{64}$ ]] || die0 "set EXPECTED_SITE_ENV_SHA256 (the probe job's)"
 if [ ! -f "$H/setup/env.sh" ] || [ -L "$H/setup/env.sh" ] \

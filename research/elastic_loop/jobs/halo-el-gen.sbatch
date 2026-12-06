@@ -2,8 +2,6 @@
 # Elastic-Loop teacher traces: stock Mini at 3 passes, native CoT (effort high, greedy, <= 1536 new tokens), batch 4,
 # one shard of train_teacher_prompts_1200.jsonl (SHARD of NSHARDS). Streams attempts + verified traces to disk and
 # resumes from them; stops at TARGET verified traces or the time budget. Submit with --export=ALL,SHARD=k.
-#SBATCH -p Teaching
-#SBATCH -w saxa
 #SBATCH --gres=gpu:h200_3g.71gb:1
 #SBATCH --mem=80G
 #SBATCH -c 8

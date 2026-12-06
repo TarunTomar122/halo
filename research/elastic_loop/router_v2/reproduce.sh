@@ -1,7 +1,7 @@
 #!/bin/bash
 # inkling-selfspec reproduce: stock Inkling-2-Mini (serial greedy, 3 loops) vs the router (the p1 1-loop LoRA draft
 # plus prompt-lookup copies, verified by stock 3-loop Mini: arm specp1:12:3.0:look2x15) on 6 fresh public items, in ONE
-# process on ONE H200 (one model load, the two arms alternating per item). Both arms are greedy at effort high with
+# process on ONE H200 (one model load per repeat, the two arms alternating per item), REPEATS times (default 3). Both arms are greedy at effort high with
 # max_new_tokens 3072, graded by the harness (research/elastic_loop/router_v2/specdec_smoke.py, fresh-set mode).
 #
 #   bash research/elastic_loop/router_v2/reproduce.sh            # from the repository root, inside the Halo image
@@ -13,8 +13,10 @@
 #
 # Downloads (public, no token): thinkingmachines/Inkling-2-Mini at MINI_REV (~20 GB) and the p1 adapter at P1_REV.
 # Installs nothing, uploads nothing; every output (HF cache, adapter, records, summary) goes under OUT, outside the
-# repository. Exit: 0 every item paired, 3 incomplete, 2 non-finite logits, 1 a refusal (read the log).
-# Env: OUT (default ${TMPDIR:-/tmp}/inkling-selfspec-repro), HF_HOME (default $OUT/hf), TIME_BUDGET_MIN (default 20).
+# repository. Exit: 0 every repeat paired every item, else the first non-zero specdec_smoke exit (3 incomplete,
+# 2 non-finite logits, 1 a refusal: read the log).
+# Env: OUT (default ${TMPDIR:-/tmp}/inkling-selfspec-repro), HF_HOME (default $OUT/hf), REPEATS (default 3: the
+# paired run again in a fresh output directory each time), TIME_BUDGET_MIN (per repeat, default 10).
 set -euo pipefail
 die() { echo "FAILED: $*" >&2; exit 1; }
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
@@ -31,10 +33,12 @@ case "$HF_HOME/" in "$REPO"/*) die "HF_HOME=$HF_HOME is inside the repository" ;
 [ -z "${PYTHONOPTIMIZE:-}" ] || die "PYTHONOPTIMIZE would strip the harness's checks"
 PY=$(command -v python3 || command -v python) || die "no python"
 mkdir -p "$OUT"
-RUN=$OUT/run-$(date -u +%Y%m%dT%H%M%SZ)
+STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+REPEATS=${REPEATS:-3}
+[[ $REPEATS =~ ^[1-9][0-9]*$ ]] || die "REPEATS=$REPEATS"
 T0=$(date +%s)
 unset HF_TOKEN HUGGING_FACE_HUB_TOKEN
-export HF_HUB_DISABLE_TELEMETRY=1 PYTHONPATH=$REPO
+export HF_HUB_DISABLE_TELEMETRY=1 PYTHONPATH=$REPO PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=$OUT/pycache
 
 echo "== 1. download $MINI_REPO@$MINI_REV and $P1_REPO@$P1_REV (public)"
 "$PY" - "$OUT/p1" <<EOF
@@ -49,27 +53,39 @@ export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 INKLING_REPO=$MINI_REPO INKLING_R
   HF_MODULES_CACHE=$OUT/hf_modules
 echo "   setup $(( $(date +%s) - T0 )) s"
 
-echo "== 2. stock vs router on 6 fresh items -> $RUN"
+echo "== 2. stock vs router on 6 fresh items, $REPEATS repeat(s) -> $OUT/run-$STAMP-r*"
 cd "$REPO"
-set +e
-"$PY" -u "$HERE/specdec_smoke.py" --ids "$HERE/reproduce/fresh6_ids.txt" --data "$HERE/reproduce/fresh6.jsonl" \
-  --p1 "$OUT/p1" --arms "$ARM" --n 0 --decisions none --max_new_tokens 3072 --effort high --experts grouped_mm \
-  --time_budget_min "${TIME_BUDGET_MIN:-20}" --out "$RUN"
-RC=$?
-set -e
+RC=0
+SUMMARIES=()
+for r in $(seq 1 "$REPEATS"); do
+  RUN=$OUT/run-$STAMP-r$r
+  set +e
+  "$PY" -u "$HERE/specdec_smoke.py" --ids "$HERE/reproduce/fresh6_ids.txt" --data "$HERE/reproduce/fresh6.jsonl" \
+    --p1 "$OUT/p1" --arms "$ARM" --n 0 --decisions none --max_new_tokens 3072 --effort high --experts grouped_mm \
+    --time_budget_min "${TIME_BUDGET_MIN:-10}" --out "$RUN"
+  rc=$?
+  set -e
+  echo "   repeat $r: specdec_smoke exit $rc"
+  [ "$RC" != 0 ] || RC=$rc
+  [ -f "$RUN/summary.json" ] || die "no $RUN/summary.json"
+  SUMMARIES+=("$RUN/summary.json")
+done
 
-echo "== 3. result (wall $(( $(date +%s) - T0 )) s, specdec_smoke exit $RC)"
-[ -f "$RUN/summary.json" ] || die "no $RUN/summary.json"
-"$PY" - "$RUN/summary.json" <<'EOF'
+echo "== 3. result (wall $(( $(date +%s) - T0 )) s)"
+"$PY" - "${SUMMARIES[@]}" <<'EOF'
 import json, sys
-s = json.load(open(sys.argv[1]))
-(name, a), = s["arms"].items()
-n, st = a["items"], s["serial"]
-print(f"items {n} (paired; {a['identical']} token-identical to stock)")
-print(f"stock  (serial 3-loop Mini): {a['serial_total_sec_same_items']:8.1f} s   accuracy {a['serial_accuracy_same_items']:.1%}")
-print(f"router ({name}): {a['total_sec']:8.1f} s   accuracy {a['accuracy']:.1%}")
-lo, hi = a["wall_ratio_ci95"]
-print(f"time saved {1 - a['wall_ratio']:.1%} (item-bootstrap 95% CI {1 - hi:.1%} .. {1 - lo:.1%}); "
-      f"speed-up {1 / a['wall_ratio']:.2f}x; non-finite logits {a['nonfinite_logits']}")
+saved = []
+for r, path in enumerate(sys.argv[1:], 1):
+    s = json.load(open(path))
+    (name, a), = s["arms"].items()
+    lo, hi = a["wall_ratio_ci95"]
+    saved.append(1 - a["wall_ratio"])
+    print(f"repeat {r}: items {a['items']} ({a['identical']} token-identical to stock)")
+    print(f"  stock  (serial 3-loop Mini): {a['serial_total_sec_same_items']:8.1f} s   accuracy {a['serial_accuracy_same_items']:.1%}")
+    print(f"  router ({name}): {a['total_sec']:8.1f} s   accuracy {a['accuracy']:.1%}")
+    print(f"  time saved {1 - a['wall_ratio']:.1%} (item-bootstrap 95% CI {1 - hi:.1%} .. {1 - lo:.1%}); "
+          f"speed-up {1 / a['wall_ratio']:.2f}x; non-finite logits {a['nonfinite_logits']}")
+print(f"mean time saved over {len(saved)} repeat(s): {sum(saved) / len(saved):.1%} "
+      f"(per repeat: {', '.join(f'{x:.1%}' for x in saved)})")
 EOF
 exit "$RC"

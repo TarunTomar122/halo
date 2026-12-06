@@ -24,8 +24,6 @@
 #   python scripts/benchmarks/prepare_general_traces_data.py --out_dir $D/general [--allow_missing gpqa] \
 #     --check_merged $D/traces/verified_traces_s4_mixed.jsonl --general_shards $G
 #SBATCH -J halo-el-gen-general
-#SBATCH -p Teaching
-#SBATCH -w saxa
 #SBATCH --gres=gpu:h200_3g.71gb:1
 #SBATCH --mem=100G
 #SBATCH -c 8

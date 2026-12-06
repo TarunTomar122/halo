@@ -5,8 +5,6 @@
 # execution-verified, natural-transition-verified and chat-template round-trip-verified. Streams + resumes from
 # attempts_shard2.jsonl / verified_traces_shard2.jsonl; stops at TARGET verified traces or the time budget.
 #SBATCH -J halo-el-gen2
-#SBATCH -p Teaching
-#SBATCH -w saxa
 #SBATCH --gres=gpu:h200_3g.71gb:1
 #SBATCH --mem=100G
 #SBATCH -c 8

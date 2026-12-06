@@ -15,7 +15,7 @@
 - **Data:** `tier1_5/test_300.jsonl`, sha256 c9a859262f91ecad0706cd059d561c82edeef2de824b352871bd070217293700. All 300 items, with families as registered (proc_* → proc).
 - **Decoding:** effort high, greedy, batch 1, max_new_tokens 3072, experts grouped_mm.
 - **Code:** `specdec-v2` (`specdec_smoke.py`), the same outer timer for both arms, no diagnostics inside the timer.
-- **Hardware:** one hardware class for the whole run (mlp saxa H200 3g MIG slices, or HF h200), reported as such. Pairs are never split across hardware.
+- **Hardware:** one hardware class for the whole run (Slurm-cluster H200 3g MIG slices, or HF h200), reported as such. Pairs are never split across hardware.
 
 ## Endpoints (fixed now)
 1. **Primary, speed.** Time saved = 1 − Σ router wall seconds / Σ stock wall seconds over the 300 paired items, with a family-stratified paired bootstrap 95% CI (10,000 resamples).
@@ -61,7 +61,7 @@
 
 **Settings.**
 - 6 shards of 50 items, shard I/6 of the deterministic order. The arm order rotates by item.
-- One process per item for serial, v2 and v3. All shards run on mlp saxa H200 3g MIG slices.
+- One process per item for serial, v2 and v3. All shards run on Slurm-cluster H200 3g MIG slices.
 - Code: branch `specdec-v3`, commit 00bbb26b (`halo-el-specdec-test300.sbatch`, tree `halo-specdec-v3`).
 
 The rules above apply unchanged.

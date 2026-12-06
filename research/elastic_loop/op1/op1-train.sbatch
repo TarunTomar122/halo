@@ -13,7 +13,6 @@
 # OP1_CKDIR anywhere else, e.g. a registered or selection-store path, is refused). Bounded and stoppable as every OP1 job.
 # env: as op1-rollouts.sbatch plus EXPECTED_OP1_ROWS_SHA256 [OP1_CKDIR]
 #SBATCH -J op1-train
-#SBATCH -p Teaching
 #SBATCH --gres=gpu:h200_3g.71gb:1
 #SBATCH --mem=120G
 #SBATCH -c 8
@@ -28,7 +27,7 @@ umask 027
 export PYTHONDONTWRITEBYTECODE=1
 # op1-boot:begin (identical in every op1-*.sbatch; tests/cpu/test_el_op1.py checks it)
 die0() { echo "FAILED: $*" >&2; exit 1; }
-H=${EL_HOME:-$HOME/halo-inkling}
+H=${EL_HOME:?set EL_HOME}
 OP1_HF_HOME=${HF_HOME:-}  # the operator's node-local cache: env.sh never decides it
 [[ ${EXPECTED_SITE_ENV_SHA256:-} =~ ^[0-9a-f]{64}$ ]] || die0 "set EXPECTED_SITE_ENV_SHA256 (the probe job's)"
 if [ ! -f "$H/setup/env.sh" ] || [ -L "$H/setup/env.sh" ] \

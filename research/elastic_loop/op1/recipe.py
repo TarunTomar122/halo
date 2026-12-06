@@ -78,8 +78,10 @@ FORBIDDEN_OUTPUT = ("/results/elastic/mixed", "/.el_store", "/s4_train", "/selec
 
 
 def home() -> Path:
-    """``$H`` as the jobs set it: ``EL_HOME``, else ``~/halo-inkling``."""
-    return Path(os.path.expanduser(os.environ.get("EL_HOME") or "~/halo-inkling"))
+    """``$H`` as the jobs set it: ``EL_HOME`` (required)."""
+    if not os.environ.get("EL_HOME"):
+        raise SystemExit("set EL_HOME (the site root the OP1 jobs use)")
+    return Path(os.path.expanduser(os.environ["EL_HOME"]))
 
 
 def output_problems(path, kind: str = "op1", h=None) -> list[str]:

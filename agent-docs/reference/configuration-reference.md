@@ -439,7 +439,7 @@ The class also overrides four `TrainingArguments` defaults: `learning_rate=1e-6`
 
 ### PassDistillScriptArguments
 
-**Source:** `halo/configs/distillation.py`. Pass distillation on a looped decoder (Inkling-2-Mini) with one resident model: the checkpoint with its adapter off is the teacher of a LoRA on its post-loop attention ([Inkling-2-Mini](../models/inkling2.md#inkling-2-mini)). The conversation-rendering fields are [TeacherDistillScriptArguments](#teacherdistillscriptarguments)' without the teacher's; the trainer refuses `use_chunked_distillation_loss: false` and any LoRA target outside the `adapter_scope` manifest.
+**Source:** `halo/configs/distillation.py`. Pass distillation on a looped decoder (Inkling-2-Mini) with one resident model: the checkpoint with its adapter off is the teacher of a LoRA on the modules `adapter_scope` names ([Inkling-2-Mini](../models/inkling2.md#inkling-2-mini)). The conversation-rendering fields are [TeacherDistillScriptArguments](#teacherdistillscriptarguments)' without the teacher's; the trainer refuses `use_chunked_distillation_loss: false` and any LoRA target outside the `adapter_scope` manifest.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|

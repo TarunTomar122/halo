@@ -3,7 +3,7 @@
 # (specp1:12:3.0, the pre-registered primary arm) and router v3 (specp1:12:3.0:look2x15, the secondary arm added before
 # any router test record) in one process per item, 6 shards of 50; a state_mismatch decision gets the untimed partition
 # check (PCHECK=mismatch). Defaults below; the header after this block is the pilot job's it was copied from.
-# Router v2, option A live pilot on mlp: serial stock Mini (mini:3) vs greedy self-speculative decoding (specp1:K: the
+# Router v2, option A live pilot on the Slurm cluster: serial stock Mini (mini:3) vs greedy self-speculative decoding (specp1:K: the
 # 1-loop LoRA p1 drafts at 1 pass, pristine Mini verifies at 3 passes) on N family-stratified cal items, alternating
 # order, in ONE process on ONE h200_3g.71gb slice (research/elastic_loop/router_v2/specdec_smoke.py). Standalone: not
 # the registered A1 runtime (no tree manifest, no store); RUNBOOK-specdec.md has the staging and fetch commands.
@@ -17,8 +17,6 @@
 # fingerprint must match, done ids are skipped, an interrupted item reruns), 2 non-finite logits (diagnostics / replays).
 # Submit: sbatch --export=ALL,N=40,ARMS=specp1:5 research/elastic_loop/router_v2/halo-el-specdec.sbatch
 #SBATCH -J halo-el-specdec-t300
-#SBATCH -p Teaching
-#SBATCH -w saxa
 #SBATCH --gres=gpu:h200_3g.71gb:1
 #SBATCH --mem=120G
 #SBATCH -c 8

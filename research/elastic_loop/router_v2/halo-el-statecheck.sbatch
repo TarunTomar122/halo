@@ -10,8 +10,6 @@
 #        EL_HF_HOME (node-local model cache, required)  OUT ($H/results/router_v2/statecheck/<commit8>)
 # Exit: the script's (0 complete, 3 incomplete: resubmit to resume, 2 non-finite logits).
 #SBATCH -J halo-el-statecheck
-#SBATCH -p Teaching
-#SBATCH -w saxa
 #SBATCH --gres=gpu:h200_3g.71gb:1
 #SBATCH --mem=120G
 #SBATCH -c 8

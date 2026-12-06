@@ -11,7 +11,7 @@
 # Idempotent. The flag stays until the operator removes it (only after A1 frees the slice).
 #   bash $H/halo-op1-<C>/research/elastic_loop/op1/op1_stop.sh
 set -uo pipefail
-H=${EL_HOME:-$HOME/halo-inkling}
+H=${EL_HOME:?set EL_HOME}
 PREFIX=op1-
 ME=${USER:-$(id -un)}
 WAIT_S=${OP1_STOP_WAIT_S:-120}

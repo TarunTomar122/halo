@@ -24,11 +24,10 @@
 #   Refuses to replace an existing frozen corpus (training may already have read it) unless REFREEZE=1, and refuses to
 #   run at all while a training job holds the freeze lock ($D/traces/.s4_freeze.lock, shared by every train job).
 #   env  EXPECTED_BUILD_ID (required: b45c170aa2e0a881)  EXPECTED_TREE_COMMIT, EXPECTED_TREE_MANIFEST_SHA256 (required:
-#        the reviewed work commit and its tree manifest)  TREE (default ~/halo-inkling/halo-mixed)
+#        the reviewed work commit and its tree manifest)  TREE (default $EL_HOME/halo-mixed)
 #        ALLOW_MISSING (default gpqa; empty: require it)  REFREEZE=1
 # Submit: sbatch --export=ALL,EXPECTED_BUILD_ID=b45c170aa2e0a881,EXPECTED_TREE_COMMIT=<sha>,EXPECTED_TREE_MANIFEST_SHA256=<sha> research/elastic_loop/jobs/halo-el-s4-freeze.sbatch
 #SBATCH -J halo-el-s4-freeze
-#SBATCH -p Teaching
 #SBATCH --mem=64G
 #SBATCH -c 8
 #SBATCH -t 02:00:00

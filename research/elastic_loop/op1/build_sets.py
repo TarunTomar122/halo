@@ -727,7 +727,7 @@ def main(argv=None) -> dict:
                    "<results>/elastic/mixed/probes_standalone/<build> (the registered build): each stage's "
                    "fresh/probes/<stage>/probe_<stage>.jsonl verified against its binding_<stage>.json")  # fmt: skip
     p.add_argument("--home", default=None, help="the site home $H whose results tree holds the producer's namespace "
-                   "(default $EL_HOME, else ~/halo-inkling: as the jobs and standalone.py set it)")  # fmt: skip
+                   "(default $EL_HOME, as the jobs set it)")  # fmt: skip
     p.add_argument("--probe_file", action="append", default=[], help="an extra prior probe file (repeatable)")
     p.add_argument("--allow_no_prior_probes", action="store_true",
                    help="no fresh probe was ever drawn: accepted only when the anchored --probe_root holds no draw "

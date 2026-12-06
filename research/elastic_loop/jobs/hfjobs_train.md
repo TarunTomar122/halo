@@ -1,6 +1,6 @@
 # Elastic-Loop Step 4 training on HF Jobs
 
-[NEON-compute-strategy.md](../NEON-compute-strategy.md) Decision 1 puts the timing-irrelevant work on the `mlp` cluster and on
+[NEON-compute-strategy.md](../NEON-compute-strategy.md) Decision 1 puts the timing-irrelevant work on the Slurm cluster and on
 HF Jobs: an H200 (141 GB), or an RTX PRO 6000 (96 GB) as the fallback. That work is the `p2r32_v2` / `p1r64_v2` LoRA
 pass distillation and any retrain contingency. This page covers the HF Jobs path. The training it runs is the cluster
 job's: it uses the same job file (`halo-el-s4-train.sbatch` with `S4_SITE=hfjobs`), the same config bytes, the same

@@ -95,7 +95,7 @@ export EXPECTED_SITE_ENV_SHA256=<the probe job's EXPECTED_SITE_ENV_SHA256: sha25
 export EXPECTED_MODELS_SHA256=<the probe job's EXPECTED_MODELS_SHA256: the STAGED digest of the node-local cache>
 export EXPECTED_A1_SHA256=2539d15f77e6a4b2424d2cdb32bfb6d77a3a005e06cb614f7429fb61a68637cd   # checkpoint-77's adapter
 A1=$H/checkpoints/elastic-s4-pass1-r64-v2-anneal/checkpoint-77
-LOCAL_HF=/disk/scratch/$USER/hf_el     # the node-local cache (stage_local_models.sbatch); staged on saxa (recipe jobs.hf_home)
+LOCAL_HF=$EL_HF_HOME     # the node-local cache (stage_local_models.sbatch), staged on the GPU node (recipe jobs.hf_home)
 SUB="--export=ALL,EL_HOME=$H,OP1_COMMIT=$C,EXPECTED_OP1_TREE_MANIFEST_SHA256=$M,EXPECTED_SITE_ENV_SHA256=$EXPECTED_SITE_ENV_SHA256,EXPECTED_MODELS_SHA256=$EXPECTED_MODELS_SHA256,EXPECTED_A1_SHA256=$EXPECTED_A1_SHA256"
 # the CPU steps (3, 4, 6, 9): the OP1 tree, no bytecode (the jobs refuse a tree that gained a __pycache__), offline
 cpu() { ( set -euo pipefail
@@ -230,7 +230,7 @@ One raw attempt per R item: 768 in all, by `p1anneal:1`, greedy, effort high, ma
   regenerates an attempted item.
 
 ```bash
-gpu -w saxa --time=03:30:00 "$SUB,EXPECTED_OP1_SETS_SHA256=$EXPECTED_OP1_SETS_SHA256" \
+gpu -w $GPU_NODE --time=03:30:00 "$SUB,EXPECTED_OP1_SETS_SHA256=$EXPECTED_OP1_SETS_SHA256" \
   "$T1/research/elastic_loop/op1/op1-rollouts.sbatch"
 ```
 
@@ -274,7 +274,7 @@ The job runs these in order:
 The job is not resumable. To retry a failed attempt, first move its checkpoint dir aside.
 
 ```bash
-gpu -w saxa --time=03:00:00 "$SUB,EXPECTED_OP1_ROWS_SHA256=$EXPECTED_OP1_ROWS_SHA256" \
+gpu -w $GPU_NODE --time=03:00:00 "$SUB,EXPECTED_OP1_ROWS_SHA256=$EXPECTED_OP1_ROWS_SHA256" \
   "$T1/research/elastic_loop/op1/op1-train.sbatch"
 export EXPECTED_OP1_ADAPTER_SHA256=<printed EXPECTED_OP1_ADAPTER_SHA256>
 ```
@@ -291,7 +291,7 @@ no bank): `p1anneal:1` (the verified copy), `p1op1:1` (the pinned final adapter)
 - Resubmit until the log says `COMPLETE`. Exit 3 means the allocation's time ran out; each arm resumes.
 
 ```bash
-gpu -w saxa --time=04:30:00 "$SUB,EXPECTED_OP1_SETS_SHA256=$EXPECTED_OP1_SETS_SHA256,EXPECTED_OP1_ADAPTER_SHA256=$EXPECTED_OP1_ADAPTER_SHA256" \
+gpu -w $GPU_NODE --time=04:30:00 "$SUB,EXPECTED_OP1_SETS_SHA256=$EXPECTED_OP1_SETS_SHA256,EXPECTED_OP1_ADAPTER_SHA256=$EXPECTED_OP1_ADAPTER_SHA256" \
   "$T1/research/elastic_loop/op1/op1-eval.sbatch"
 ```
 

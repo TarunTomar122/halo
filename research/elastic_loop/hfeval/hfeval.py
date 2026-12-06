@@ -59,7 +59,7 @@ SPECGATE_ARM = "specgate"
 SPECGATE_MODES = {"smoke": 4, "full": CAL_N}  # items teacher-forced (timing runs in both)
 SPECGATE_TIMEOUT_MIN = 90
 # --- specdec mode (router_v2/specdec_smoke.py: live serial mini:3 vs specp1 arms on cal items, sharded)
-CALDATA_NAME = "cal_mixed_360.jsonl"  # mlp data/elastic_loop/mixed/cal_mixed_360.jsonl: the cal item rows (grading)
+CALDATA_NAME = "cal_mixed_360.jsonl"  # cluster data/elastic_loop/mixed/cal_mixed_360.jsonl: the cal item rows (grading)
 CALDATA_SHA256 = "6d6f1b1fe01496b4252acff6dcd1c7021ce5e3e374448cd31696d1492a5596c0"
 CALDATA_IN_REPO = f"data/{CALDATA_NAME}"
 # the fresh set (specdec_smoke.py --ids): the 180 cal_mixed_360 ids WITHOUT a stored stock record (not in cal_a1_mini3)

@@ -13,13 +13,13 @@
 #   nebius_vm.sh start NAME          restart a STOPPED instance (after a spot preemption or the self-shutdown)
 #   nebius_vm.sh state NAME          the instance state (RUNNING / STOPPED / ...)
 #   nebius_vm.sh list                halo-v4-* instances in the project
-# env  PROJECT (project-e00y6r3bpr000z8wev7g0y = eu-north1)  SUBNET (vpcsubnet-e00pf9r9g03bbwx50h)  MAX_MIN (300)
+# env  PROJECT (required: the Nebius project id)  SUBNET (required: the VPC subnet id)  MAX_MIN (300)
 #      SPOT (1: preemptible at the live spot price, about $1.40/h vs $5.40/h on demand for 1x H200 in eu-north1,
 #      2026-12-05; on preemption the VM STOPS and keeps its disk: `start` it, the jobs resume)  PLATFORM (gpu-h200-sxm)  PRESET (1gpu-16vcpu-200gb)  DISK_GIB (400)  KEY (~/.ssh/nebius_halo)
 set -euo pipefail
 export PATH="$HOME/.nebius/bin:$PATH"
-PROJECT=${PROJECT:-project-e00y6r3bpr000z8wev7g0y}
-SUBNET=${SUBNET:-vpcsubnet-e00pf9r9g03bbwx50h}
+PROJECT=${PROJECT:?set PROJECT (the Nebius project id)}
+SUBNET=${SUBNET:?set SUBNET (the VPC subnet id)}
 PLATFORM=${PLATFORM:-gpu-h200-sxm}
 PRESET=${PRESET:-1gpu-16vcpu-200gb}
 DISK_GIB=${DISK_GIB:-400}

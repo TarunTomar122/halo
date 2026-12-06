@@ -48,7 +48,7 @@ They came at items 8 and 11 of their shards (15:50 and 16:23 UTC). The shards ra
 - Across all 56 lookup-arm divergences in this run, stock's margin was never above 2.85 ulp.
 
 **The check (fixed now, before any result).**
-- **Run.** Serial, v2 and v3 on the 2 items, on mlp saxa (H200 3g slice, `halo-el-statecheck.sbatch`, commit 00bbb26b).
+- **Run.** Serial, v2 and v3 on the 2 items, on the Slurm cluster (H200 3g slice, `halo-el-statecheck.sbatch`, commit 00bbb26b).
 - **Partitions.** Every divergence decision is followed by `partition_check`. The verifier's decision is recomputed from caches built in other valid ways over the same committed prefix:
   - 3 fixed constructions: prefill all, one chunk, token by token;
   - 24 random rollback-free chunkings, with widths uniform in 1..16;
@@ -95,4 +95,4 @@ The order rotates by item. The settings are the original run's: effort high, gre
 
 **Launch condition.** The run starts only after the Modal partition check of the two flags has run. If that check returns `outside_valid` for a v3 decision, the extension is not launched.
 
-**Check run, 17:16–17:55 UTC.** The partition check ran on a Modal H200 (`modal_statecheck.py`, code 06eb2130), the hardware class of this run, instead of an mlp 3g slice. The queued cluster job 3775860 was cancelled while still pending. Results are in `statecheck_modal/`: both v3 flags are `numeric`, and both v2 decisions too.
+**Check run, 17:16–17:55 UTC.** The partition check ran on a Modal H200 (`modal_statecheck.py`, code 06eb2130), the hardware class of this run, instead of a Slurm-cluster 3g slice. The queued cluster job 3775860 was cancelled while still pending. Results are in `statecheck_modal/`: both v3 flags are `numeric`, and both v2 decisions too.

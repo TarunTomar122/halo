@@ -1,7 +1,7 @@
-# Router v2, option A: live speculative pilot on mlp (`specp1:K`)
+# Router v2, option A: live speculative pilot on the Slurm cluster (`specp1:K`)
 
 **What it runs.** `specdec_smoke.py` runs stock serial `mini:3` and `specp1:K` alternately, in one process on one
-h200_3g.71gb slice of saxa, over N family-stratified cal items:
+h200_3g.71gb slice of the cluster's GPU node, over N family-stratified cal items:
 - `specp1:K`: the p1 1-loop LoRA drafts K tokens at 1 pass, and pristine Mini verifies them at 3 passes in one forward of
   width K + 1. The decoder is `scripts/benchmarks/inkling2_specdec.py`, the same code the eval arm uses.
 - **Per item** it reports:
@@ -18,8 +18,8 @@ h200_3g.71gb slice of saxa, over N family-stratified cal items:
 - **Item text is never printed or written.**
 
 **Job setup.** The job, `halo-el-specdec.sbatch`, is standalone (it is not the registered A1 runtime):
-- one 3g slice on saxa, with the model cache on node-local `EL_HF_HOME=$EL_HF_HOME`;
-- the venv at `~/halo-inkling/.venv`;
+- one 3g slice on the cluster's GPU node, with the model cache on node-local `EL_HF_HOME=$EL_HF_HOME`;
+- the venv at `$EL_HOME/.venv`;
 - `INKLING_EXPERTS_STRICT=1`, so the experts run `grouped_mm` or the job fails.
 
 ## 1. Stage the tree and inputs (local, then ONE rsync)
@@ -32,21 +32,21 @@ STAGE=$(mktemp -d)/halo-specdec && mkdir -p "$STAGE/_inputs"
 git -C "$WT" archive HEAD | tar -x -C "$STAGE" && git -C "$WT" rev-parse HEAD > "$STAGE/CODE_COMMIT"
 cp -R ~/elastic-loop-weights/loop1_p1r64_v2_anneal "$STAGE/_inputs/"
 cp ~/hfeval-private/cal_a1_mini3.jsonl "$STAGE/_inputs/"   # sha256 e695a892... (cal_records.py, 180 ids)
-rsync -a --delete --timeout=60 "$STAGE/" mlp:halo-inkling/halo-specdec/
+rsync -a --delete --timeout=60 "$STAGE/" $CLUSTER:$EL_HOME/halo-specdec/
 ```
 
-**About 150 MB:** the 87 MB tree plus the 59 MB adapter. The item rows used for grading are already on mlp, at
-`~/halo-inkling/data/elastic_loop/mixed/cal_mixed_360.jsonl` (the cal parent; rows are matched by id). If they are
+**About 150 MB:** the 87 MB tree plus the 59 MB adapter. The item rows used for grading are already on the cluster, at
+`$EL_HOME/data/elastic_loop/mixed/cal_mixed_360.jsonl` (the cal parent; rows are matched by id). If they are
 somewhere else, pass `CAL_DATA=...`. The script stops before the model loads if a cal id is missing there, or if a
 rendered prompt differs from the cal record's `prompt_token_ids`.
 
 ## 2. Submit (ONE ssh)
 ```bash
 # 40-item pilot, K = 5 (about 2.2 h with a warm node-local cache; -t 03:00:00)
-ssh mlp 'cd ~/halo-inkling/halo-specdec && sbatch --export=ALL,N=40,ARMS=specp1:5 research/elastic_loop/router_v2/halo-el-specdec.sbatch'
+ssh $CLUSTER 'cd $EL_HOME/halo-specdec && sbatch --export=ALL,N=40,ARMS=specp1:5 research/elastic_loop/router_v2/halo-el-specdec.sbatch'
 # full cal (180 items) as 3 shards of 60 (about 3.2 h each), one per free 3g slice; divergent items add an untimed
 # replay (about one serial + one spec decode up to the divergence)
-ssh mlp 'cd ~/halo-inkling/halo-specdec && for s in 0 1 2; do sbatch -t 04:00:00 -J halo-el-specdec-s$s --export=ALL,N=0,ARMS=specp1:5,SHARD=$s/3 research/elastic_loop/router_v2/halo-el-specdec.sbatch; done'
+ssh $CLUSTER 'cd $EL_HOME/halo-specdec && for s in 0 1 2; do sbatch -t 04:00:00 -J halo-el-specdec-s$s --export=ALL,N=0,ARMS=specp1:5,SHARD=$s/3 research/elastic_loop/router_v2/halo-el-specdec.sbatch; done'
 ```
 
 **Other arms.** `ARMS` takes a comma list, e.g. `specp1:4,specp1:6:1.0`. Slurm splits `--export` values at commas, so
@@ -65,12 +65,12 @@ every arm). An item interrupted between its records and its pair reruns.
 - **3:** incomplete (the time budget was hit). Resubmit the same `N` / `ARMS` / `SHARD` on the same tree.
 - **2:** non-finite logits, seen in a `DIAG=1` pass or a divergence replay (the timed path does not scan).
 
-**Maintenance:** saxa is down from 2026-12-07 07:00 to 12-08 07:00 UTC. Never `scancel` a running halo 3g job to free
+**Maintenance:** the GPU node is down from 2026-12-07 07:00 to 12-08 07:00 UTC. Never `scancel` a running halo 3g job to free
 a slice.
 
 ## 3. Fetch (ONE rsync) and read
 ```bash
-rsync -a --timeout=60 mlp:halo-inkling/results/router_v2/specdec/ \
+rsync -a --timeout=60 $CLUSTER:$EL_HOME/results/router_v2/specdec/ \
   $WT/research/elastic_loop/router_v2/runs/specdec/   # gitignored
 python3 -c "import json,sys; s=json.load(open(sys.argv[1])); print(json.dumps({a: {**{k: v[k] for k in ('items','identical','accuracy','serial_accuracy_same_items','only_spec_correct','only_serial_correct','wall_ratio','wall_ratio_ci95','wall_ratio_identical_items','mean_tokens_per_round','nonfinite_logits','divergent')}, 'family_weighted': {k: v['wall_ratio_family_weighted'][k] for k in ('ratio','ci95','sampled','families_missing')}} for a, v in s['arms'].items()}, indent=1))" \
   research/elastic_loop/router_v2/runs/specdec/<OUT name>/summary.json

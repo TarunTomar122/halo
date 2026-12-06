@@ -73,7 +73,6 @@
 #   sbatch -J halo-el-s4-p1 --export=ALL,ADAPTER=p1r64_v2,EXPECTED_BUILD_ID=b45c170aa2e0a881,EXPECTED_TREE_COMMIT=$C,EXPECTED_TREE_MANIFEST_SHA256=$M,EXPECTED_FREEZE_OK_SHA256=$F research/elastic_loop/jobs/halo-el-s4-train.sbatch
 # HF Jobs runs this same file in the Halo image (S4_SITE=hfjobs): research/elastic_loop/jobs/hfjobs_train.md.
 #SBATCH -J halo-el-s4-train
-#SBATCH -p Teaching
 #SBATCH --gres=gpu:h200_3g.71gb:1
 #SBATCH --mem=120G
 #SBATCH -c 8
