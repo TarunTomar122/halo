@@ -42,11 +42,14 @@ bash research/elastic_loop/router_v2/reproduce.sh
 ```
 
 This needs one H200 in the Halo image. It needs no token and installs nothing, and it writes only outside the repo.
-It runs stock and the router on 6 fresh public items, 3 times, and prints the time saved and the accuracy of both.
+It runs stock and the router on 6 fresh public items (about 8 minutes, including the download) and prints the time saved
+and the accuracy of both. `REPEATS=3` runs the pair three times.
 
 ## What it builds on
 
-The participant has not confirmed this yet, so `builds_on` is empty.
+- Halo (White Circle), the training framework this fork extends.
+- `thinkingmachines/Inkling-2-Mini` (Apache-2.0), the public base model. The adapter is trained on its own 3-loop
+  answers: the full training data is [tarat122/inkling-selfspec-p1-traces](https://huggingface.co/datasets/tarat122/inkling-selfspec-p1-traces).
 
 ## Limits
 

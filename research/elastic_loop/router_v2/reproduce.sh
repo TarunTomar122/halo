@@ -1,7 +1,7 @@
 #!/bin/bash
 # inkling-selfspec reproduce: stock Inkling-2-Mini (serial greedy, 3 loops) vs the router (the p1 1-loop LoRA draft
 # plus prompt-lookup copies, verified by stock 3-loop Mini: arm specp1:12:3.0:look2x15) on 6 fresh public items, in ONE
-# process on ONE H200 (one model load per repeat, the two arms alternating per item), REPEATS times (default 3). Both arms are greedy at effort high with
+# process on ONE H200 (one model load per repeat, the two arms alternating per item), REPEATS times (default 1). Both arms are greedy at effort high with
 # max_new_tokens 3072, graded by the harness (research/elastic_loop/router_v2/specdec_smoke.py, fresh-set mode).
 #
 #   bash research/elastic_loop/router_v2/reproduce.sh            # from the repository root, inside the Halo image
@@ -15,8 +15,9 @@
 # Installs nothing, uploads nothing; every output (HF cache, adapter, records, summary) goes under OUT, outside the
 # repository. Exit: 0 every repeat paired every item, else the first non-zero specdec_smoke exit (3 incomplete,
 # 2 non-finite logits, 1 a refusal: read the log).
-# Env: OUT (default ${TMPDIR:-/tmp}/inkling-selfspec-repro), HF_HOME (default $OUT/hf), REPEATS (default 3: the
-# paired run again in a fresh output directory each time), TIME_BUDGET_MIN (per repeat, default 10).
+# Env: OUT (default ${TMPDIR:-/tmp}/inkling-selfspec-repro), HF_HOME (default $OUT/hf), REPEATS (default 1, about 8 min
+# on one H200 including the download; each extra repeat reruns the paired run in a fresh output directory, about
+# 6 min more), TIME_BUDGET_MIN (per repeat, default 10).
 set -euo pipefail
 die() { echo "FAILED: $*" >&2; exit 1; }
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
@@ -34,7 +35,7 @@ case "$HF_HOME/" in "$REPO"/*) die "HF_HOME=$HF_HOME is inside the repository" ;
 PY=$(command -v python3 || command -v python) || die "no python"
 mkdir -p "$OUT"
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
-REPEATS=${REPEATS:-3}
+REPEATS=${REPEATS:-1}
 [[ $REPEATS =~ ^[1-9][0-9]*$ ]] || die "REPEATS=$REPEATS"
 T0=$(date +%s)
 unset HF_TOKEN HUGGING_FACE_HUB_TOKEN

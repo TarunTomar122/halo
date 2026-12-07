@@ -58,7 +58,7 @@ run:
   config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  minutes: 8        # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -121,7 +121,7 @@ finetune:
                         # make it public for your final submission.
   recipe: "research/elastic_loop/configs/s4_pass1_r64_v2_anneal.yaml"            # path of the Halo config you trained with
   command: "bash research/elastic_loop/jobs/p1_pipeline.sh traces && bash research/elastic_loop/jobs/p1_pipeline.sh freeze && bash research/elastic_loop/jobs/p1_pipeline.sh train && bash research/elastic_loop/jobs/p1_pipeline.sh anneal"           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
+  dataset: "https://huggingface.co/datasets/tarat122/inkling-selfspec-p1-traces"           # where your FULL training dataset is, on HuggingFace
   dataset_code: "scripts/benchmarks/inkling2_elastic_eval.py"      # path of the code that generated it
   generated_with: ["self-hosted Halo harness on H200: thinkingmachines/Inkling-2-Mini@fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"]    # models that generated the data, each as "<service>: <model>"
   eval_command: "bash research/elastic_loop/router_v2/reproduce.sh"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
@@ -164,7 +164,7 @@ final_review: false
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
+builds_on: ["https://github.com/whitecircle/halo", "https://huggingface.co/thinkingmachines/Inkling-2-Mini"]       # anyone else's published work you reused. You only get credit for what you add on top.
 writeup: "https://huggingface.co/spaces/tarat122/inkling-selfspec"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
@@ -172,7 +172,7 @@ writeup: "https://huggingface.co/spaces/tarat122/inkling-selfspec"         # add
                     # a "Platforms used" section.
 artifacts: ["research/elastic_loop/router_v2/calB_v3", "research/elastic_loop/router_v2/calB_ext", "research/elastic_loop/router_v2/chat_check", "research/elastic_loop/router_v2/statecheck_modal", "research/elastic_loop/router_v2/gate_result", "research/elastic_loop/router_v2/v4_gate", "research/elastic_loop/router_v2/pilot_n40"]       # paths with logs, traces or profiles
 agents: [{name: "Claude Code", model: "Claude Opus 5.5"}, {name: "Codex", model: "GPT-6.2 Astra"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "Post-training: p1 is the trained model; the eval scores it inside the router against the base model (stock serial Mini) in the same run, so the one command reports both. reproduce.sh is a short smoke run (6 fresh items, the shortest stock answers per family, paired REPEATS=3 times by default; Mini download about 20 GB); the headline is the 75-item paired run in the artifacts, analysed by research/elastic_loop/router_v2/analyze_v3.py. The command needs this branch's harness, so it does not exist at base_commit. Every run was pre-registered (research/elastic_loop/router_v2/PREREG_*.md). Codex (GPT-6.2 Astra) reviewed each code and result step. Pipeline: research/elastic_loop/README.md."           # free form: anything else the judges should know
+notes: "Post-training: p1 is the trained model; the eval scores it inside the router against the base model (stock serial Mini) in the same run, so the one command reports both. reproduce.sh is a short smoke run (6 fresh items, the shortest stock answers per family, paired once by default, about 8 min on one H200 including the Mini download of about 20 GB; REPEATS=3 runs it three times); the headline is the 75-item paired run in the artifacts, analysed by research/elastic_loop/router_v2/analyze_v3.py. The command needs this branch's harness, so it does not exist at base_commit. Every run was pre-registered (research/elastic_loop/router_v2/PREREG_*.md). Codex (GPT-6.2 Astra) reviewed each code and result step. Pipeline: research/elastic_loop/README.md."           # free form: anything else the judges should know
 limitations: "The sealed 300-item test run (PREREG_router_test300.md) is pre-registered and has not run: no result from it. Speed was measured in an eager Hugging Face transformers harness at batch 1, not in an optimised server or at larger batch. The router keeps stock's greedy choices up to bf16 numerics, not bit-identical text (17 of 75 fresh answers identical; the other first divergences are near or exact ties, and the 4 flagged ones were re-checked as numeric). On chat, 7 of 30 answers were slower than stock (at worst 1.25x its time). A 4,608-token cap did not raise accuracy, and a further distillation epoch (v4) did not pass its gate. Only greedy decoding was tested."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
