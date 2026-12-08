@@ -20,8 +20,20 @@ is described in `research/elastic_loop/README.md`.
 
 ## Result
 
+On the pre-registered 300-item sealed test, stock took 115.55 s per answer and the router 60.06 s: **1.92× faster**
+[1.83, 2.03], 48.0% less time [45.3, 50.7]. Both answered 249 of 300 correctly (83.0%), with 8 discordant items each
+way (exact McNemar p = 1.00), a paired difference of +0.0 pp [−2.7, +2.7]. The pre-registered rule labels accuracy
+as held when the one-sided 95% lower bound is above −1.5 pp; the measured bound is −2.0 pp, so we report the equal
+point accuracy with its interval. Records and analysis: `research/elastic_loop/router_v2/test300_v3/`.
+
 On 75 fresh items, stock took 126.03 s per answer and the router 65.31 s, 48.2% less time [43.5, 52.4]. Correct
 answers went from 63/75 to 64/75, a paired difference of +1.3 pp [−2.7, +5.3].
+
+Before the test set was registered (2026-12-03 05:40 UTC), 10 of its items had been answered by stock Mini and a
+2-loop adapter in capability smoke runs (their truncation rates informed the shared 3,072-token cap), and 49 by a
+different model, TML-d24-varloop-research, in a loop-count study. The router's draft length, margin threshold and copy
+rule were chosen on calibration items only. Without the 10 Mini items: 1.91× [1.82, 2.02] on 290 items, 84.5% correct
+for both. Without all 58 items with earlier outputs: 1.90× [1.80, 2.00] on 242 items, 83.9% vs 83.1% correct.
 
 Conditions: one H200, eager transformers, batch 1, greedy, effort high, max_new_tokens 3072, each item paired once
 per arm in one process. Every measured point is in `submission.yaml`, including the draft-only arm, the 4,608-token
@@ -29,6 +41,8 @@ cap, the 40-item pilot and chat:
 
 | Point | Stock | Router |
 |---|---:|---:|
+| Sealed test (300, H200 3g MIG), s | 115.55 | 60.06 |
+| Sealed test, accuracy % | 83.0 | 83.0 |
 | Fresh batch 1 (42, HF Jobs), s | 135.26 | 68.34 |
 | Fresh batch 2 (33, Modal), s | 114.28 | 61.45 |
 | Chat (30 oasst2), s | 172.03 | 111.78 |
@@ -53,12 +67,14 @@ and the accuracy of both. `REPEATS=3` runs the pair three times.
 
 ## Limits
 
-- The sealed 300-item test has not run yet.
-- Speed was measured in an eager harness at batch 1.
-- The router keeps stock's greedy choices up to bf16 numerics; the text is not bit-identical.
-- 7 of the 30 chat answers were slower than stock.
-- The 4,608-token cap did not raise accuracy.
-- The v4 retrain failed its gate.
+- Speed was measured in an eager harness at batch 1 with greedy decoding.
+- The router keeps stock's greedy choices up to bf16 numerics, rather than bit-identical text; the first divergences
+  are near or exact ties apart from 9 flagged decisions, all of which re-checked as numeric.
+- On the sealed test, the one-sided 95% lower bound of the accuracy difference is −2.0 pp, beside the pre-registered
+  −1.5 pp margin; the point difference is 0.0 pp.
+- 58 sealed items had earlier model outputs before registration (disclosed above, with the 290- and 242-item results).
+- Chat is scored for structural validity; 23 of its 30 answers finished sooner than stock.
+- A 4,608-token cap keeps accuracy equal, so the router uses 3,072; the released draft is p1.
 
 ## Acknowledgment
 
