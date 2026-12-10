@@ -1,0 +1,61 @@
+{
+ "format": "inkling2-kv-bridge/v1",
+ "rank": 64,
+ "passes": [
+  2,
+  3
+ ],
+ "layers": {
+  "6": [
+   8,
+   128
+  ],
+  "7": [
+   8,
+   128
+  ],
+  "8": [
+   8,
+   128
+  ],
+  "9": [
+   8,
+   128
+  ],
+  "10": [
+   8,
+   128
+  ],
+  "11": [
+   8,
+   128
+  ],
+  "12": [
+   8,
+   128
+  ],
+  "13": [
+   8,
+   128
+  ],
+  "14": [
+   8,
+   128
+  ],
+  "15": [
+   8,
+   128
+  ],
+  "16": [
+   8,
+   128
+  ],
+  "17": [
+   8,
+   128
+  ]
+ },
+ "input": "pass-1 cached key and value of the same layer and token (post L2 clip / RMS norm)",
+ "output": "pass-p key and value = pass-1 + up(down([K1; V1]))",
+ "global_step": 200
+}

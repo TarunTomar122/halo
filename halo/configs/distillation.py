@@ -369,6 +369,45 @@ class PassDistillScriptArguments(VisionTrainingArguments, ConversationRenderArgu
 
 
 @dataclass
+class KVBridgeScriptArguments(PassDistillScriptArguments):
+    """KV-bridge distillation on Inkling-2-Mini (``halo.trainers.distillation.kv_bridge_distillation``): the trunk
+    frozen, a low-rank bridge from each looped layer's pass-1 keys and values to its pass-2/3 keys and values trained by
+    KL to the stock 3-pass teacher, with a share of positions substituted. The pass and adapter fields it inherits are
+    unused (the model stays at its 3 passes, with no adapter)."""
+
+    bridge_rank: int = field(default=64, metadata={"help": "Rank of each layer/pass bridge map."})
+    substitute_rate: float = field(
+        default=0.5, metadata={"help": "Share of each row's positions (never position 0) whose pass-2/3 K/V the bridge writes."}
+    )
+    kv_mse_weight: float = field(
+        default=0.1, metadata={"help": "Weight of the normalized K/V MSE against the teacher's pass-p K/V."}
+    )
+    kl_positions: Literal["all", "completion"] = field(
+        default="all",
+        metadata={"help": "KL at every real position after the first substituted one, or only the completion's."},
+    )
+    time_budget_s: float | None = field(
+        default=None, metadata={"help": "Stop with a checkpoint save at the first step end past this many seconds."}
+    )
+    init_bridge_from: str | None = field(default=None, metadata={"help": "A saved bridge directory to start from."})
+    substitution_seed: int = field(default=20261208, metadata={"help": "Seed of the training substitution masks."})
+    eval_dataset: str | None = field(
+        default=None,
+        metadata={"help": "A held-out file loaded as the eval split (in place of test_size's random split)."},
+    )
+
+    def _validate_fields(self) -> None:
+        super()._validate_fields()
+        owner = type(self).__name__
+        require_int(owner, ge=1, bridge_rank=self.bridge_rank)
+        require_finite(owner, gt=0, le=1, substitute_rate=self.substitute_rate)
+        require_finite(owner, ge=0, kv_mse_weight=self.kv_mse_weight)
+        if self.kl_positions not in ("all", "completion"):
+            raise ValueError(f"{owner}: kl_positions must be all or completion, got {self.kl_positions!r}")
+        require_finite(owner, **present(time_budget_s=self.time_budget_s))
+
+
+@dataclass
 class TeacherDistillationConfig(
     DatasetNumProcArguments, ChunkedDistillationArguments, ValidatedConfig, TrainingArguments
 ):

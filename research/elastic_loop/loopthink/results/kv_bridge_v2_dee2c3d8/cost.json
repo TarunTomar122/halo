@@ -1,0 +1,19 @@
+{
+ "run": "v2-dee2c3d8",
+ "revision": "dee2c3d8435b7186a5cea45657bb60d098f6a931",
+ "steps": 0,
+ "budget_usd": 6.5,
+ "rate_usd_per_s": 0.00165152,
+ "gpu": "H200",
+ "cpus": 4,
+ "mem_gib": 96,
+ "timeout_s": 3755,
+ "train_budget_s": 3393,
+ "config": "examples/distillation/inkling2/mini-kv-bridge-v2.yaml",
+ "init_sha256": "6b335e30c3b180d22805dec79a560580a87ca2f52ed626233bd7fff1baed64ce",
+ "elapsed_s": 2476.9,
+ "est_usd": 4.388,
+ "final": true,
+ "exit": 0,
+ "reached_max_steps": true
+}

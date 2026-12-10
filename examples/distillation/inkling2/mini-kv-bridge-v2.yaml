@@ -1,0 +1,66 @@
+# Inkling-2-Mini KV bridge v2: continues the v1 bridge (mini-kv-bridge.yaml, Modal run full-68d7e589, checkpoint-200,
+# kv_bridge.safetensors sha256 6b335e30...) on the same data with a higher substitution rate (0.75, closer to the
+# KV_BRIDGE_ALL decode, where every generated token's pass-2/3 K/V comes from the bridge), a lower peak learning rate
+# (5e-4 cosine, 10 warmup steps for the fresh Adam moments), a new data-order seed and an eval before step 1 (the v1
+# bridge's eval KL at rate 0.75: the baseline of this run's curve). Rank, loss, data, sequence settings, steps (200)
+# and the eval/save grid (every 50) are v1's.
+# Modal: research/elastic_loop/loopthink/modal_kv_bridge.py --config examples/distillation/inkling2/mini-kv-bridge-v2.yaml
+#   --init_from <local copy of the v1 checkpoint-200> (rewrites init_bridge_from, the data paths and output_dir).
+# --- Model ---
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+model_revision: fcd43a4241eb71e9f56f5f4d4bb125438cc613d9
+pad_token: "<|endoftext|>"  # the release's tokenizer names no pad (nor eos) token
+eos_token: "<|end_message|>"  # thinking and answer messages are each a supervised span
+moe_balancing: none  # the experts are frozen
+attn_implementation: eager  # the bridge's exact-diagonal attention is the eager computation
+
+# --- KV bridge ---
+bridge_rank: 64
+substitute_rate: 0.75  # v1: 0.5
+init_bridge_from: checkpoints/inkling2-mini-kv-bridge/checkpoint-200  # v1's checkpoint-200 (or v1/ of the HF model repo); v1: none
+kv_mse_weight: 0.1
+kl_positions: all
+use_chunked_distillation_loss: true
+distill_loss: kl_divergence
+distill_temperature: 1.0
+distill_alpha: 1.0
+distill_chunk_rows: 256
+verify_labels: true
+verify_teacher_parity: true
+time_budget_s: 4800  # 80 min of training: a save and a clean stop inside the launcher's 90-minute budget
+
+# --- Dataset (scripts/before_training/prepare_kv_bridge_data.py) ---
+# Stock Mini's 3-loop answers (p1_traces_1024.jsonl), with every cal-A / cal-B / test_300 id and prompt excluded
+# (data/kv_bridge/manifest.json records the counts); 64 rows held out with a fixed seed for the eval KL.
+dataset:
+- ../data/kv_bridge/kv_bridge_train.jsonl
+eval_dataset: ../data/kv_bridge/kv_bridge_heldout64.jsonl
+conversation_field: messages
+reasoning_effort_field: reasoning_effort
+assistant_message_template: "<|message_model|>"
+dataset_num_proc: 8
+
+# --- Sequence (one unpadded row per micro-batch; an over-length row is dropped) ---
+max_length: 1024
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16
+gradient_checkpointing: false
+bf16: true
+
+# --- Optimizer & LR (the bridge alone trains) ---
+learning_rate: 5.0e-04  # v1: 1.0e-03
+lr_scheduler_type: cosine
+warmup_steps: 10
+weight_decay: 0.0
+max_steps: 200  # v1: 200
+seed: 43  # v1: 42 (a new data order)
+
+# --- Checkpointing & eval (each checkpoint is the bridge alone, ~25 MB) ---
+output_dir: checkpoints/inkling2-mini-kv-bridge-v2  # v1: checkpoints/inkling2-mini-kv-bridge
+save_steps: 50
+save_total_limit: 4
+eval_strategy: steps
+eval_steps: 50
+eval_on_start: true  # v1: false
+logging_steps: 1

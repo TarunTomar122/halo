@@ -1,0 +1,65 @@
+# Inkling-2-Mini KV bridge: the trunk frozen at its 3 loop passes; a rank-64 residual map per looped layer (6-17) and
+# later pass (2, 3) from a token's cached pass-1 key and value to its pass-2/3 key and value (6.3M parameters), trained
+# by forward KL to the stock 3-pass forward with half of each row's positions substituted (their pass-2/3 K/V from
+# the bridge for every later query), plus 0.1 x the normalized K/V MSE. One H200 (bf16, eager attention).
+# Launch:
+#   CUDA_VISIBLE_DEVICES=0 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+#     python scripts/training/distillation/inkling2_kv_bridge.py <this config>
+# Modal: research/elastic_loop/loopthink/modal_kv_bridge.py (rewrites the data paths and output_dir).
+
+# --- Model ---
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+model_revision: fcd43a4241eb71e9f56f5f4d4bb125438cc613d9
+pad_token: "<|endoftext|>"  # the release's tokenizer names no pad (nor eos) token
+eos_token: "<|end_message|>"  # thinking and answer messages are each a supervised span
+moe_balancing: none  # the experts are frozen
+attn_implementation: eager  # the bridge's exact-diagonal attention is the eager computation
+
+# --- KV bridge ---
+bridge_rank: 64
+substitute_rate: 0.5
+kv_mse_weight: 0.1
+kl_positions: all
+use_chunked_distillation_loss: true
+distill_loss: kl_divergence
+distill_temperature: 1.0
+distill_alpha: 1.0
+distill_chunk_rows: 256
+verify_labels: true
+verify_teacher_parity: true
+time_budget_s: 4800  # 80 min of training: a save and a clean stop inside the launcher's 90-minute budget
+
+# --- Dataset (scripts/before_training/prepare_kv_bridge_data.py) ---
+# Stock Mini's 3-loop answers (p1_traces_1024.jsonl), with every cal-A / cal-B / test_300 id and prompt excluded
+# (data/kv_bridge/manifest.json records the counts); 64 rows held out with a fixed seed for the eval KL.
+dataset:
+- ../data/kv_bridge/kv_bridge_train.jsonl
+eval_dataset: ../data/kv_bridge/kv_bridge_heldout64.jsonl
+conversation_field: messages
+reasoning_effort_field: reasoning_effort
+assistant_message_template: "<|message_model|>"
+dataset_num_proc: 8
+
+# --- Sequence (one unpadded row per micro-batch; an over-length row is dropped) ---
+max_length: 1024
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16
+gradient_checkpointing: false
+bf16: true
+
+# --- Optimizer & LR (the bridge alone trains) ---
+learning_rate: 1.0e-03
+lr_scheduler_type: cosine
+warmup_steps: 10
+weight_decay: 0.0
+max_steps: 200
+seed: 42
+
+# --- Checkpointing & eval (each checkpoint is the bridge alone, ~25 MB) ---
+output_dir: checkpoints/inkling2-mini-kv-bridge
+save_steps: 50
+save_total_limit: 4
+eval_strategy: steps
+eval_steps: 50
+logging_steps: 1
