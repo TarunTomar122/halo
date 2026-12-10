@@ -1,0 +1,12 @@
+{
+ "run": "r3-2c0589b4",
+ "revision": "2c0589b4409f303c63e4ac92078f1c91eba3bfd9",
+ "budget_usd": 2.4,
+ "rate_usd_per_s": 0.00165152,
+ "timeout_s": 1273,
+ "repeats": 3,
+ "elapsed_s": 1163.1,
+ "est_usd": 2.218,
+ "final": true,
+ "exit": 0
+}

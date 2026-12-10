@@ -1,0 +1,102 @@
+{
+ "args": {
+  "records": null,
+  "ids": "/code/research/elastic_loop/router_v2/reproduce/fresh6_ids.txt",
+  "data": "/code/research/elastic_loop/router_v2/reproduce/fresh6.jsonl",
+  "p1": "/out/r3-2c0589b4/out/p1",
+  "draft": [],
+  "draft_sha": [],
+  "arms": "specp1:12:3.0:look2x15",
+  "decisions": "none",
+  "n": 0,
+  "shard": null,
+  "out": "/out/r3-2c0589b4/out/run-20261210T062251Z-r2",
+  "effort": "high",
+  "max_new_tokens": 3072,
+  "experts": "grouped_mm",
+  "time_budget_min": 10.0,
+  "partition_check": "none",
+  "diagnostics": false,
+  "no_pin_check": false
+ },
+ "arms": [
+  "specp1:12:3:look2x15"
+ ],
+ "drafts": {
+  "p1": "/out/r3-2c0589b4/out/p1"
+ },
+ "adapters": {
+  "p1": {
+   "adapter_model.safetensors": "2539d15f77e6a4b2424d2cdb32bfb6d77a3a005e06cb614f7429fb61a68637cd",
+   "adapter_config.json": "27dc296ba1e41f5b94e3f06f169b2d090b31eeeb170001cafa76ec745cd0d05f"
+  }
+ },
+ "adapter_sha256": {
+  "adapter_model.safetensors": "2539d15f77e6a4b2424d2cdb32bfb6d77a3a005e06cb614f7429fb61a68637cd",
+  "adapter_config.json": "27dc296ba1e41f5b94e3f06f169b2d090b31eeeb170001cafa76ec745cd0d05f"
+ },
+ "switch_check_warmup": {
+  "ok": true,
+  "checked": [
+   "pristine",
+   "p1",
+   "pristine"
+  ],
+  "failed": null
+ },
+ "graders": {},
+ "load_s": 47.2,
+ "spec_protocol": "specdec-v3",
+ "experts": "grouped_mm",
+ "mini_path": "/__modal/volumes/vo-EiopDhzEFUPsurL4TBSCEo/hf/hub/models--thinkingmachines--Inkling-2-Mini/snapshots/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+ "selected_ids": [
+  "cruxeval-sample_695",
+  "gsm8k-test-0449",
+  "math500-test_intermediate_algebra_431",
+  "proc-eval_easy-0067-a9bc39cc",
+  "gsm8k-test-0516",
+  "math500-test_prealgebra_505"
+ ],
+ "fingerprint": {
+  "mode": "fresh",
+  "adapters": {
+   "p1": {
+    "adapter_model.safetensors": "2539d15f77e6a4b2424d2cdb32bfb6d77a3a005e06cb614f7429fb61a68637cd",
+    "adapter_config.json": "27dc296ba1e41f5b94e3f06f169b2d090b31eeeb170001cafa76ec745cd0d05f"
+   }
+  },
+  "ids_sha256": "3408730bbea53022b0f8b5694b4c383e66587322b5433b7d5f551a47c377428c",
+  "arms": [
+   "specp1:12:3:look2x15"
+  ],
+  "n": 0,
+  "shard": "0/1",
+  "selected_ids": [
+   "cruxeval-sample_695",
+   "gsm8k-test-0449",
+   "math500-test_intermediate_algebra_431",
+   "proc-eval_easy-0067-a9bc39cc",
+   "gsm8k-test-0516",
+   "math500-test_prealgebra_505"
+  ],
+  "code_commit": "unknown",
+  "max_new_tokens": 3072,
+  "arm_caps": {
+   "specp1:12:3:look2x15": 3072
+  },
+  "effort": "high",
+  "decisions": "none",
+  "partition_check": "none",
+  "spec_protocol": "specdec-v3"
+ },
+ "population_by_family": {
+  "crux": 1,
+  "gsm8k": 2,
+  "math": 2,
+  "proc": 1
+ },
+ "mode": "fresh",
+ "arm_caps": {
+  "specp1:12:3:look2x15": 3072
+ }
+}
