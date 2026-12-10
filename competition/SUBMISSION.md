@@ -51,6 +51,8 @@ Inside skip-verification, roughly 6 in 10 tokens skip the full check and the bri
 | **Skip the check + KV Bridge v1** | **45** | **2.26×** |
 | **Skip the check + KV Bridge v2** | **46, the same as stock** | **2.00×** |
 
+On the 60 held-back cal-B questions, skipping the check without any bridge ran 2.23× faster at 51/60 correct (stock 53/60); records in `research/elastic_loop/router_v2/calB60_a6000/`.
+
 The effect also runs the other way: letting the loop-1 drafter read loop-3 memory raises its agreement with the full model from 89.3% to 91.5% of tokens (+2.2 pp [1.5, 2.9], 6,759 positions).
 
 ## How this compares with DSpark and LoopMax
