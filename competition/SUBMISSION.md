@@ -1,83 +1,94 @@
-# Submission
-
-## Track
+# inkling-selfspec: Inkling-2-Mini up to 2.3× faster without an external drafter
 
 - **Track:** `ft-inkling`
 - **Base model:** `thinkingmachines/Inkling-2-Mini` (revision `fcd43a42`)
 - **Best-use tracks:** `modal`
 - **Team lead:** @TarunTomar122 (solo; X: `@tarat_211`)
 - **Public fork branch:** `inkling-selfspec`
-- **Live writeup and demo:** https://huggingface.co/spaces/tarat122/inkling-selfspec
+- **Writeup and interactive demo:** https://huggingface.co/spaces/tarat122/inkling-selfspec
 - **X thread:** https://x.com/tarat_211/status/2129479026464932079 (67K+ views, 1.3K+ likes, ~1K bookmarks in 48 hours)
 
-## How we went from 1.0× to 1.9× exact to 2.3×
+Inkling-2-Mini is a 26.4B looped MoE that runs its 12 middle layers three times for every token. I built two custom distillation trainers in Halo so the model can speed itself up with no separate draft model. The first trainer teaches loop 1 to draft for loops 2 and 3, cutting answer time nearly in half across 435 paired items (1.92× to 1.96×) with the same accuracy. Pushing further led to a surprise: skipping loops 2 and 3 naively fails because their attention cache breaks on loop-1 memory (accuracy drops from 92% to 22%). The second trainer fixes that with a 6.3M-parameter KV Bridge, recovering 89% of the drop and reaching **2.00× at stock accuracy (46/50)** and **2.26× at 45/50**.
 
-Inkling-2-Mini is a 26.4B looped MoE: 24 physical layers whose middle 12 layers run three times per token (48 effective layers). I built two custom distillation trainers in Halo so the model can accelerate itself with no separate draft model. Each step came directly from the limit of the one before it:
+| | Speed compared with stock Inkling-2-Mini | Accuracy |
+|---|---:|---|
+| Stock Inkling-2-Mini (all three loops for every token) | 1.00× | baseline |
+| **Part 1:** loop 1 drafts, all three loops check | **1.92×–1.96×** | the same as stock on 435 paired questions |
+| **Part 2:** confident tokens skip the check, the KV Bridge fills in their memory | **up to 2.26×** | 45/50 (bridge v1); bridge v2 gives 2.00× at 46/50, the same as stock |
 
-| Stage | Halo trainer / component | Speedup vs stock | Accuracy | What we learned |
-|---|---|---:|---:|---|
-| **Baseline** | Stock 3-loop Inkling-2-Mini | 1.00× | 83.0% (`test_300`), 92% (50-item) | Runs all 3 loops (48 layers) for every token |
-| **1. Exact self-spec (`v3`)** | `PassDistillationTrainer` (30.9M 1-loop LoRA `p1` + free copies) | **1.92×–1.96×** | **Same accuracy across 435 paired items** (249/300, 64/75, 53/60) | Loop 1 already predicts 89.3% of stock tokens, and 3-loop Mini verifies batches cleanly |
-| **2. Loop-memory ablation** | Causal KV tests (`KV_COPY_ALL`, `KV_MASK_ALL`) | — | **92% → 22%** (copy), **0%** (masked) | Skipping loops 2 and 3 naively fails because loops 2 and 3 break on loop 1's raw KV cache |
-| **3. Halo KV Bridge** | `KVBridgeDistillationTrainer` (6.3M rank-64 map, $10.56 Modal) | — | **22% → 84%** (42/50, **89% of drop recovered**) | A small frozen-trunk map translates loop-1 K/V into loop-2/3 K/V |
-| **4. Skip-verify + Bridge** | `BridgeSkipBackend` (drops 3-loop catch-up on 62–65% of tokens) | **2.00× (v2), 2.26× (v1)** | **46/50 tie with stock (v2)**, **45/50 (v1)** | Removes 3-loop KV catch-up on accepted 1-loop tokens without an external draft model |
+## Part 1: loop 1 drafts and the full model checks every token, for 1.9× at the same accuracy
 
-## How this compares to bundled DSpark and LoopMax
+With a small LoRA adapter on top (`p1`, 30.9M parameters), Inkling-2-Mini running a single loop picks the same token as the full three-loop model about 9 times out of 10. We trained it with our Halo `PassDistillationTrainer` on 1,237 checked three-loop answers.
 
-- **Bundled DSpark (`mtp.safetensors`):** DSpark loads a separate ~636 MB draft module and still runs all 3 loops (48 layers) on every verify pass. Our setup loads no extra draft model (37.2M total adapter weights: 30.9M `p1` LoRA + 6.3M KV Bridge), cuts loop depth itself, and is orthogonal to block drafters (in our 4-item H200 probe, stacking cut skip-verify wall time another 20%).
-- **LoopMax (`arXiv:2612.11533`, Dec 7, 2026):** LoopMax trains 403M to 892M parameters on 1.4M chats across 8× H200s for 1.4B to 3.5B models (Ouro, Huginn), showing that shallow drafters gain 16% to 30% acceptance from reading deep-loop KV. We work on a 26.4B MoE with $10.56 of KV Bridge training and measure both halves of the asymmetry on Inkling-2-Mini: our loop-1 drafter reading loop-3 KV gains +2.2 pp agreement (89.3% to 91.5% across 6,759 positions), while loops 2 and 3 reading loop-1 KV drop from 92% to 22%, and our 6.3M Halo KV Bridge recovers 89% of that drop.
+At inference, loop 1 drafts up to 12 tokens ahead, or we copy up to 15 tokens when the last few words already appeared earlier in the text. The unmodified three-loop model then checks the whole draft in one forward pass, keeps every token it agrees with, and writes its own token at the first disagreement. Checking 16 positions costs about the same as writing one on an H200 (184 ms against 179 ms), so every accepted token saves time. Because the full model approves every token, the answers match stock up to bf16 rounding.
 
-## Verified results
+Every evaluation was pre-registered and timed on the same GPU, in one process, under one clock (batch 1, greedy, bf16, effort high, 3,072-token cap):
 
-### 1. Exact self-speculation (`v3`, `specp1:12:3.0:look2x15`) across 435 graded items
-
-Every evaluation was pre-registered and paired on the same GPU in one process under one clock (batch-1 greedy, bf16, effort high, 3,072-token cap):
-
-| Evaluation | Stock Mini | With router (`v3`) | Speedup [95% CI] | Accuracy (Stock → Router) |
+| Evaluation | Stock Mini | With loop-1 drafting | Speed-up [95% CI] | Accuracy (stock → drafting) |
 |---|---:|---:|---:|---:|
-| **Sealed `test_300`** (300 items, H200 3g MIG) | 115.55 s | **60.06 s** | **1.92×** `[1.83, 2.03]` (48.0% less) | **83.0% → 83.0%** (249/300 each, McNemar *p* = 1.00) |
-| **Fresh reasoning, math & code** (75 items, full H200) | 126.03 s | **65.31 s** | **1.93×** (48.2% less `[43.5, 52.4]`) | **84.0% → 85.3%** (63/75 → 64/75, +1.3 pp) |
-| **Untouched `cal-B` replication** (60 items, A6000×2) | 1.00× | **0.510×** | **1.96×** `[1.79, 2.17]` | **88.3% → 88.3%** (53/60 each, +0.0 pp) |
-| **Everyday chat** (30 oasst2 prompts, H200) | 172.03 s | **111.78 s** | **1.54×** (35.0% less `[24.6, 43.7]`) | **90.0% → 90.0%** (structural validity) |
-| **Reproduce smoke (`REPEATS=3`, Modal H200)** | 207.8 s mean | **113.9 s mean** | **1.81× / 1.83× / 1.84×** (45.2% mean) | **6/6 → 6/6** on every repeat |
+| **Sealed `test_300`** (300 questions, H200 3g MIG) | 115.55 s | **60.06 s** | **1.92×** [1.83, 2.03] | **83.0% → 83.0%** (249/300 each, McNemar *p* = 1.00) |
+| **Brand-new questions** (75, full H200) | 126.03 s | **65.31 s** | **1.93×** (48.2% less time [43.5, 52.4]) | **84.0% → 85.3%** (63/75 → 64/75) |
+| **Held-back `cal-B` questions** (60, A6000 pair) | 1.00× | **0.510×** | **1.96×** [1.79, 2.17] | **88.3% → 88.3%** (53/60 each) |
+| **Everyday chat** (30 oasst2 prompts, H200) | 172.03 s | **111.78 s** | **1.54×** (35.0% less time [24.6, 43.7]) | **90.0% → 90.0%** (structural validity) |
+| **The reproduce command, run 3 times** (Modal H200) | 207.8 s mean | **113.9 s mean** | **1.81× / 1.83× / 1.84×** | **6/6 → 6/6** every time |
 
-All 7 task families sped up on `test_300` (1.74× to 2.13×), with 291/300 answers finishing sooner. Across all 405 H200 items, every non-identical answer was traced to its first differing token; all 9 flagged decisions passed a 39-construction partition check as bf16 numeric, with zero defects and zero non-finite logits.
+All seven task families sped up on `test_300` (1.74× to 2.13×), and 291 of 300 answers finished sooner. Wherever an answer differed from stock, we replayed the first differing token: all 9 flagged decisions across 405 H200 answers were bf16 numeric near-ties, with zero non-finite logits.
 
-Pre-registration disclosures: on `test_300`, the one-sided 95% lower bound of Δacc is −2.0 pp beside the registered −1.5 pp threshold for applying the "held" label, so we report equal point accuracy (249/300 each, +0.0 pp `[-2.7, +2.7]`). Before registration (2026-12-03 05:40 UTC), 10 items had earlier Mini smoke outputs (which informed the shared 3,072 cap) and 49 had outputs from `TML-d24-varloop-research`; router settings were chosen on calibration items only. Excluding the 10 Mini items gives **1.91×** `[1.82, 2.02]` (84.5% each, 290 items); excluding all 58 gives **1.90×** `[1.80, 2.00]` (83.9% vs 83.1%, 242 items).
+Pre-registration details: on `test_300`, the one-sided 95% lower bound of the accuracy difference is −2.0 pp, beside the registered −1.5 pp threshold for applying the "held" label, so we report equal point accuracy (249/300 each, +0.0 pp [−2.7, +2.7]). Before registration (2026-12-03 05:40 UTC), 10 test items had earlier Mini smoke outputs (which informed the shared 3,072-token cap) and 49 had outputs from `TML-d24-varloop-research`; the drafting settings were chosen on calibration items only. Leaving out the 10 Mini items gives **1.91×** [1.82, 2.02] (84.5% each, 290 items); leaving out all 58 gives **1.90×** [1.80, 2.00] (83.9% vs 83.1%, 242 items).
 
-### 2. Loop memory ablations, Halo KV Bridge, and Skip-Verify + Bridge (A6000 pairs, 0 non-finite)
+## Part 2: skipping the check broke the model's memory, and a trained KV Bridge brought it back for up to 2.3×
 
-| Experiment | Stock | Comparison arm | Halo KV Bridge / Opt-in | Result |
-|---|---:|---:|---:|---|
-| **100% KV replacement** (50 items: 25 cal-A + 25 fresh) | 46/50 (92%) | Raw Loop-1 copy: **11/50 (22%)** | **Bridge v2: 42/50 (84%)**, Bridge v1: 41/50 (82%) | **+62 pp over copy; 89% recovered** (63/75 pooled across 75 items vs 68/75 stock; v1 ties stock 22/25 on 25 new fresh items) |
-| **Skip-verify + Bridge v2** (50 items) | 46/50 (1.00×) | Plain skip-verify: 45/50 (1.94×) | **Skip + Bridge v2: 46/50 (2.00×)** | **Exact tie with stock on both sets (22/25 + 24/25) at 2.00×** |
-| **Skip-verify + Bridge v1** (50 items) | 46/50 (1.00×) | Plain skip-verify: 45/50 (1.92×) | **Skip + Bridge v1: 45/50 (2.26×)** | **15% faster than plain skip-verify at equal accuracy** (12% fewer tokens) |
-| **Opt-in plain skip-verify** (60 `cal-B` items) | 53/60 (1.00×) | `v3`: 53/60 (1.96×) | Skip T=1.96: 51/60 (**2.23×**) | Faster opt-in setting (−3.3 pp); `v3` stays the exact-accuracy headline |
+Part 1 still runs the full model to check every draft. The next step was to trust loop 1 on the tokens it is confident about and skip the check for them. The catch is memory: each loop keeps its own KV cache of the text so far, and later tokens read from it. When we filled loops 2 and 3's cache with loop 1's, accuracy fell from **92% to 22%** (46/50 to 11/50); blocking that memory entirely took it to 0/25. Loops 2 and 3 matter less for picking the current token and more for what they write into memory for later tokens.
+
+Our second Halo trainer, `KVBridgeDistillationTrainer`, keeps the 26.4B model frozen and trains a 6.3M-parameter rank-64 map that turns loop 1's K/V into the K/V loops 2 and 3 would have written. With the bridge supplying that memory for every token, accuracy climbs back to **84%** (42/50), 89% of the gap.
+
+Inside skip-verification, roughly 6 in 10 tokens skip the full check and the bridge writes their loop-2/3 memory. Same 50 questions (25 cal-A + 25 fresh), all methods paired per question on one A6000 pair:
+
+| Method | Correct (out of 50) | Speed compared with stock |
+|---|---:|---:|
+| Stock Inkling-2-Mini | 46 | 1.00× |
+| Skip the check, no bridge | 45 | 1.92×–1.94× |
+| **Skip the check + KV Bridge v1** | **45** | **2.26×** |
+| **Skip the check + KV Bridge v2** | **46, the same as stock** | **2.00×** |
+
+The effect also runs the other way: letting the loop-1 drafter read loop-3 memory raises its agreement with the full model from 89.3% to 91.5% of tokens (+2.2 pp [1.5, 2.9], 6,759 positions).
+
+## How this compares with DSpark and LoopMax
+
+| | DSpark (ships with Inkling-2-Mini) | LoopMax (arXiv:2612.11533, Dec 7, 2026) | Ours |
+|---|---|---|---|
+| Extra model at run time | Yes, a ~636 MB drafter | Yes, 403M to 892M parameters | None: 37.2M parameters of adapters on the model itself |
+| Training | By the model's makers | 1.4M chats on 8 H200s | 1,237 checked answers for `p1`; one short H200 run per KV Bridge |
+| Models | Inkling-2-Mini | 1.4B to 3.5B looped models | Inkling-2-Mini, 26.4B |
+| Where the time saving comes from | Fewer full-model runs | Fewer full-model runs | Fewer full-model runs (Part 1) and fewer loops per token (Part 2) |
+| What it shows about loops | Not studied | Shallow drafters improve when they read deep-loop memory | The same effect, plus the reverse: deep loops break on shallow memory, and a 6.3M bridge repairs most of it |
+
+DSpark reached about 2.5× in our 4-question H200 probe. It saves time in a different place from our method, so the two can be combined.
 
 ## Published artifacts
 
-- **Halo fork (`PassDistillationTrainer` + `KVBridgeDistillationTrainer`):** `TarunTomar122/halo` branch `inkling-selfspec` (`research/elastic_loop/README.md`, `research/elastic_loop/loopthink/README.md`)
-- **p1 draft adapter (30.9M LoRA):** [tarat122/inkling-selfspec-p1-draft](https://huggingface.co/tarat122/inkling-selfspec-p1-draft)
-- **p1 training traces (1,237 verified):** [tarat122/inkling-selfspec-p1-traces](https://huggingface.co/datasets/tarat122/inkling-selfspec-p1-traces)
-- **KV Bridge weights (6.3M params, v2 + v1):** [tarat122/inkling-selfspec-kv-bridge](https://huggingface.co/tarat122/inkling-selfspec-kv-bridge)
+- **Halo fork with both trainers:** `TarunTomar122/halo`, branch `inkling-selfspec` (`research/elastic_loop/README.md`, `research/elastic_loop/loopthink/README.md`)
+- **Loop-1 draft adapter `p1` (30.9M LoRA):** [tarat122/inkling-selfspec-p1-draft](https://huggingface.co/tarat122/inkling-selfspec-p1-draft)
+- **`p1` training traces (1,237 checked answers):** [tarat122/inkling-selfspec-p1-traces](https://huggingface.co/datasets/tarat122/inkling-selfspec-p1-traces)
+- **KV Bridge v2 and v1 (6.3M parameters):** [tarat122/inkling-selfspec-kv-bridge](https://huggingface.co/tarat122/inkling-selfspec-kv-bridge)
 - **KV Bridge training data (1,173 train + 64 held-out, leak-checked):** [tarat122/inkling-selfspec-kv-bridge-data](https://huggingface.co/datasets/tarat122/inkling-selfspec-kv-bridge-data)
-- **Evaluation journals:** [tarat122/inkling-selfspec-evals](https://huggingface.co/datasets/tarat122/inkling-selfspec-evals)
+- **Evaluation records:** [tarat122/inkling-selfspec-evals](https://huggingface.co/datasets/tarat122/inkling-selfspec-evals)
 - **Audited agent trajectories (73.2 MB, 167 sessions):** [tarat122/inkling-selfspec-trajectories](https://huggingface.co/datasets/tarat122/inkling-selfspec-trajectories)
 
-## How to reproduce
+## How to reproduce the results
 
 ```bash
-bash research/elastic_loop/router_v2/reproduce.sh          # ~8 min on 1 H200, no tokens
+bash research/elastic_loop/router_v2/reproduce.sh          # about 8 min on one H200, no tokens
 REPEATS=3 bash research/elastic_loop/router_v2/reproduce.sh # 3 repeats (verified: 1.81x/1.83x/1.84x, 6/6 each)
 ```
 
-Records of the Modal H200 `REPEATS=3` run are in `research/elastic_loop/router_v2/reproduce_r3_modal/`. Full KV Bridge training and evaluation commands are in `research/elastic_loop/loopthink/README.md`.
+Records of the Modal H200 `REPEATS=3` run are in `research/elastic_loop/router_v2/reproduce_r3_modal/`. KV Bridge training and evaluation commands are in `research/elastic_loop/loopthink/README.md`. Every measured point is listed in `submission.yaml`.
 
-## What it builds on & scope
+## What it builds on and how it was measured
 
-- Builds on **Halo (White Circle)** and unmodified **`thinkingmachines/Inkling-2-Mini` (Apache-2.0)**; all distillation traces are on-policy 3-loop outputs of Mini itself.
-- Speedups are measured in an eager Hugging Face harness at batch 1 with greedy decoding. `v3` matches stock's greedy choices up to bf16 numerics (all 9 flagged divergences re-checked as numeric).
-- `KV_BRIDGE_ALL` (100% replacement) closes 89% of the copy drop (42/50 vs 46/50 stock, −8 pp). Inside skip-verification (`skippld_bridge`), where only 62% to 65% of confident tokens are bridged, v2 matches stock accuracy (46/50) at 2.00× and v1 reaches 2.26× at 45/50. Every measured point is in `submission.yaml`.
+- Builds on **Halo (White Circle)** and unmodified **`thinkingmachines/Inkling-2-Mini` (Apache-2.0)**. All distillation traces are three-loop outputs of Mini itself.
+- Speed is measured in an eager Hugging Face harness at batch 1 with greedy decoding. Part 1 keeps stock's greedy choices up to bf16 numerics.
+- Part 2 numbers come from 50 paired questions on A6000 pairs; the bridge v1 and v2 runs used different GPU pairs, so speed ratios are compared within each run.
 
 ## Acknowledgment
 
