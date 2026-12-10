@@ -63,7 +63,7 @@ Every evaluation was pre-registered, paired on the same GPU in the same process 
 bash research/elastic_loop/router_v2/reproduce.sh
 ```
 
-Runs on one H200 inside the public Halo image with no tokens and no extra installs, writing only outside the repo. It executes stock 3-loop Mini and the `v3` router on 6 fresh public items (~8 minutes including model download) and prints wall-time savings and accuracy for both (`REPEATS=3` runs three repeats). Full KV Bridge training and analysis commands are documented in `research/elastic_loop/loopthink/README.md`.
+Runs on one H200 inside the public Halo image with no tokens and no extra installs, writing only outside the repo. It executes stock 3-loop Mini and the `v3` router on 6 fresh public items (~8 minutes including model download) and prints wall-time savings and accuracy for both (`REPEATS=3` runs three repeats; verified on Modal H200 across all 3 repeats: **1.81× / 1.83× / 1.84×**, **45.2%** mean time saved, **6/6** accuracy for both arms on every repeat, records in `research/elastic_loop/router_v2/reproduce_r3_modal/`). Full KV Bridge training and analysis commands are documented in `research/elastic_loop/loopthink/README.md`.
 
 ## What it builds on
 
