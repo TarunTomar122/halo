@@ -65,7 +65,7 @@ The effect also runs the other way: letting the loop-1 drafter read loop-3 memor
 
 DSpark reached about 2.5× in our 4-question H200 probe. It saves time in a different place from our method, so the two can be combined.
 
-## Published artifacts
+## Published models, datasets and code
 
 - **Halo fork with both trainers:** `TarunTomar122/halo`, branch `inkling-selfspec` (`research/elastic_loop/README.md`, `research/elastic_loop/loopthink/README.md`)
 - **Loop-1 draft adapter `p1` (30.9M LoRA):** [tarat122/inkling-selfspec-p1-draft](https://huggingface.co/tarat122/inkling-selfspec-p1-draft)
@@ -84,12 +84,12 @@ REPEATS=3 bash research/elastic_loop/router_v2/reproduce.sh # 3 repeats (verifie
 
 Records of the Modal H200 `REPEATS=3` run are in `research/elastic_loop/router_v2/reproduce_r3_modal/`. KV Bridge training and evaluation commands are in `research/elastic_loop/loopthink/README.md`. Every measured point is listed in `submission.yaml`.
 
-## What it builds on and how it was measured
+## What this builds on and how it was measured
 
 - Builds on **Halo (White Circle)** and unmodified **`thinkingmachines/Inkling-2-Mini` (Apache-2.0)**. All distillation traces are three-loop outputs of Mini itself.
 - Speed is measured in an eager Hugging Face harness at batch 1 with greedy decoding. Part 1 keeps stock's greedy choices up to bf16 numerics.
 - Part 2 numbers come from 50 paired questions on A6000 pairs; the bridge v1 and v2 runs used different GPU pairs, so speed ratios are compared within each run.
 
-## Acknowledgment
+## Acknowledgment of the competition rules
 
 - Rules read and accepted by: @TarunTomar122, 2026-12-02
